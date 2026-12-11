@@ -75,4 +75,4 @@ python perf/tools/build_site.py
 2. 阿拉伯语的数字量词统一取复数形式；不追求阿拉伯语六种数的语法完备。
 3. 工作区侧的界面在 fr/es/ru/ar 下是英文（含教程正文），语言菜单仍展示 6 项。
 4. 界面语言落点为 `html[lang]` / `html[data-lang]` / `html[dir="rtl"]`，偏好存 `localStorage.nikki_lang`；
-   `?lang=` 查询参数优先级高于本地偏好，`__i18nPin` 仅供探针钉住语言，不面向用户。
+   `?lang=` 查询参数优先级高于本地偏好，`__i18nPin` 仅供调试钉住语言，不面向用户。

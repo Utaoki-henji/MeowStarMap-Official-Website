@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added
+- 资源下载面板与下载与支持页新增「本地下载」直链（`https://meow.qianqianlulu.cn/MeowStarMap-Installer-3.0.0.exe`），六语译文同步。
+- 下载与支持页「获取安装包」旁新增官网同款下载按钮（下拉含本地直链与三网盘）；版本文案更新为 3.0.0。
+- 主页页脚「推荐」改为「友链」，新增插件平台与暖立方两个入口。
+
+### Removed
+- 移除 `tests/` 探针、基线、截图归档，`perf/reports/`，以及 `perf/tools/` 下的对比/冒烟/实测脚本，删除 `AGENTS.md`，并清理 README / CONTRIBUTING / Issue 与 PR 模板中的探针与流程约束说明。
+
 ### Documentation
 - 新增 `CHANGELOG.md`，建立 R59 基线入口。
 - 校正 Markdown 中的 Python 3.12/3.13 直跑限制、R 编号、源码锚点、CSS 外置与体积口径。

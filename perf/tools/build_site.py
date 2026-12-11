@@ -33,7 +33,6 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,7 +41,6 @@ SRC = REPO / "Meow Star Map 官网.html"
 SITE = REPO / "site"
 SHOTS = SITE / "assets" / "shots"
 DATA = SITE / "data"
-REPORTS = ROOT / "reports"
 
 WEBP_RE = re.compile(r"data:image/webp;base64,([A-Za-z0-9+/=]+)")
 JPEG_RE = re.compile(r"data:image/jpeg;base64,([A-Za-z0-9+/=]+)")
@@ -387,19 +385,6 @@ function ensureDev(){
           f"{sizes['index.html'] + css_size:,} B ({(sizes['index.html'] + css_size) / 1048576:.2f} MiB)")
     for p in problems:
         print("FAIL", p)
-
-    meta = {
-        "built_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
-        "source": {"file": SRC.name, "bytes": len(raw)},
-        "sizes": sizes,
-        "shots": len(list(SHOTS.glob("*.webp"))),
-        "problems": problems,
-    }
-    REPORTS.mkdir(parents=True, exist_ok=True)
-    write_text_crlf(
-        REPORTS / "site-build.json",
-        json.dumps(meta, ensure_ascii=False, indent=2),
-    )
 
     if problems:
         return 1

@@ -1309,6 +1309,7 @@ html[data-theme="dark"] body[data-view="landing"] #lp-nav{background:rgba(16,20,
 .lp-tile.ic-xl{background:#0b9bff}
 .lp-tile.ic-bd{background:#06a7ff}
 .lp-tile.ic-yd{background:#0085d0}
+.lp-tile.ic-local{background:#2f6fed}
 /* R19.2 CTA 实心化：覆盖 R18 幽灵样式（暗色经 data-theme 作用域；回滚 = 删除至 R19:END 前的新增段） */
 .lp-cta{padding:13px 30px;border-radius:var(--r-full);background:var(--ac);color:#fff;box-shadow:var(--sh-ac);transition:background .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease)}
 .lp-cta:hover{opacity:1;background:var(--ac-deep)}
@@ -2155,6 +2156,10 @@ h1.page-title{font-size:var(--type-h1);font-weight:600;margin:var(--space-title-
 .pg-hero{padding:28px 0 66px}
 .pg-title{font-size:var(--type-hero)}
 .pg-sec{padding:34px 0}
+.pg-dl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin:0 0 22px}
+.pg-dl-head h2{margin:0 0 8px}
+.pg-dl-head .pg-tip{margin:0}
+.pg-dl-head .lp-dl-btn{white-space:nowrap}
 .pg-sec h2{margin:0 0 14px;font-size:var(--type-h2);line-height:1.18;letter-spacing:-.015em}
 .pg-sec>.pg-tip{max-width:var(--measure-prose);margin:0 auto 28px;color:var(--mut);line-height:1.65}
 .pg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;text-align:left}

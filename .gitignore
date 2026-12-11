@@ -1,11 +1,6 @@
-# Python 探针运行产物（tests/__pycache__ 实际存在）
+# Python 运行产物
 __pycache__/
 *.py[cod]
-
-# 本地基线/结果（按需保留，不纳入常规提交）
-# 注意：tests/r37-baseline*.json、tests/r39-baseline.* 等基线是有意入库的验收证据，不在此列
-tests/baseline.json
-tests/r14-*-results.json
 
 # 整文件快照与历史归档（当前工作树不使用）
 backups/
@@ -28,6 +23,6 @@ Desktop.ini
 # 编辑器
 .vscode/
 .idea/
-# i18n 一次性工作区（含改造前备份与探针日志），不入库
+# i18n 一次性工作区（含改造前备份），不入库
 .i18n-tmp/
 /perf/.dsh-meow/
