@@ -50,6 +50,21 @@
 
 单文件版约 24 MiB，首次打开的解析耗时属正常现象；多文件版首屏阻塞 1.37 MiB，含空闲预取教程数据约 1.43 MiB。
 
+## 部署
+
+`site/` 是线上产物（由 `perf/tools/build_site.py` 生成并入库）。推送到 `main` 且改动命中 `site/` 时，[`deploy-site.yml`](.github/workflows/deploy-site.yml) 会通过 FTPS（explicit TLS）把 `site/` 同步到站点根目录 `/www/wwwroot/meow.qianqianlulu.cn`；也可在 Actions 页手动触发。
+
+在仓库 Settings → Secrets and variables → Actions（或 `production` Environment）中配置：
+
+| Secret | 说明 |
+| --- | --- |
+| `FTP_HOST` | FTP 地址（`106.54.247.49` 或 `meow.qianqianlulu.cn`） |
+| `FTP_USER` | FTP 账号（`meow`） |
+| `FTP_PASSWORD` | FTP 密码 |
+| `FTP_PORT` | FTP 端口，缺省 `21` |
+
+同步带 `--delete`，会清理远端多余文件，但排除宝塔的 `.user.ini` 与证书签发的 `.well-known/`。服务器需保持 Pure-FTPd 的 `PassivePortRange 39000 40000`、`ForcePassiveIP` 与对应安全组放行，否则被动模式数据通道连不上。
+
 ## 测试（回归探针）
 
 `tests/` 内是常驻回归探针，Python + Playwright 驱动，`file://` 直开、无端口自起。`perf/` 类型注解要求 Python 3.10+；`r51_i18n_check.py` 直跑需要 **Python 3.13+**，其 `Path.read_text(..., newline="")` 在 Python 3.12 会抛出 `TypeError`，仓库内没有兼容包装，3.12 不可直跑该探针。Node 用于 `node --check`。装配：

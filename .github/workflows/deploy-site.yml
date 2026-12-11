@@ -1,0 +1,58 @@
+name: Deploy site
+
+# site/ 是 build_site.py 生成并入库的线上产物；推送后直接同步到服务器站点根目录。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/deploy-site.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST }}
+      FTP_PORT: ${{ secrets.FTP_PORT }}
+      FTP_USER: ${{ secrets.FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验部署配置
+        run: |
+          : "${FTP_HOST:?缺少 secrets.FTP_HOST}"
+          : "${FTP_USER:?缺少 secrets.FTP_USER}"
+          : "${FTP_PASSWORD:?缺少 secrets.FTP_PASSWORD}"
+          echo "FTP_PORT=${FTP_PORT:-21}" >> "$GITHUB_ENV"
+
+      - name: 安装 lftp
+        run: |
+          command -v lftp >/dev/null 2>&1 || {
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends lftp
+          }
+
+      - name: 同步 site/ 到服务器
+        # Pure-FTPd 用自签名证书，关闭证书校验但仍走显式 TLS，避免密码明文传输。
+        # --delete 清理远端多余文件；.user.ini / .well-known 是宝塔与证书签发文件，必须排除。
+        run: |
+          lftp -u "$FTP_USER","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
+          set ftp:ssl-force yes
+          set ssl:verify-certificate no
+          set ftp:passive-mode yes
+          set mirror:parallel-transfer-count 3
+          mirror -R --delete --verbose \
+            --exclude .user.ini \
+            --exclude .well-known \
+            site/ /
+          EOF
