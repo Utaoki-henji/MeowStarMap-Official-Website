@@ -62,10 +62,11 @@ jobs:
             --exclude .user.ini \
             --exclude .well-known \
             site/ /
+          bye
           EOF
           ok=0
           for attempt in 1 2 3; do
-            if lftp -u "$FTP_USER","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" -f /tmp/deploy.lftp; then
+            if lftp -u "$FTP_USER","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" < /tmp/deploy.lftp; then
               ok=1
               break
             fi
