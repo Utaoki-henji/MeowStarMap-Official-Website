@@ -63,7 +63,7 @@
 | `FTP_PASSWORD` | FTP 密码 |
 | `FTP_PORT` | FTP 端口，缺省 `21` |
 
-同步带 `--delete`，会清理远端多余文件，但排除宝塔的 `.user.ini` 与证书签发的 `.well-known/`。服务器需保持 Pure-FTPd 的 `PassivePortRange 39000 40000`、`ForcePassiveIP` 与对应安全组放行，否则被动模式数据通道连不上。
+同步按文件大小跳过未变文件（避免每次全量重传），带 `--delete` 清理远端多余文件，但排除宝塔的 `.user.ini` 与证书签发的 `.well-known/`。服务器需保持 Pure-FTPd 的 `PassivePortRange 39000 40000`、`ForcePassiveIP` 与对应安全组放行，否则被动模式数据通道连不上。
 
 ## 测试（回归探针）
 

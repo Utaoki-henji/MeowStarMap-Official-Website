@@ -20,6 +20,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: production
+    timeout-minutes: 30
     env:
       FTP_HOST: ${{ secrets.FTP_HOST }}
       FTP_PORT: ${{ secrets.FTP_PORT }}
@@ -44,14 +45,18 @@ jobs:
 
       - name: 同步 site/ 到服务器
         # Pure-FTPd 用自签名证书，关闭证书校验但仍走显式 TLS，避免密码明文传输。
+        # --ignore-time：checkout 的 mtime 永远晚于服务器，按大小比较避免每次全量重传。
         # --delete 清理远端多余文件；.user.ini / .well-known 是宝塔与证书签发文件，必须排除。
         run: |
           lftp -u "$FTP_USER","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
           set ftp:ssl-force yes
           set ssl:verify-certificate no
           set ftp:passive-mode yes
+          set net:timeout 30
+          set net:max-retries 2
+          set net:persist-retries 2
           set mirror:parallel-transfer-count 3
-          mirror -R --delete --verbose \
+          mirror -R --delete --ignore-time --verbose \
             --exclude .user.ini \
             --exclude .well-known \
             site/ /
