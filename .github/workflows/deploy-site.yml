@@ -48,16 +48,28 @@ jobs:
         # --ignore-time：checkout 的 mtime 永远晚于服务器，按大小比较避免每次全量重传。
         # --delete 清理远端多余文件；.user.ini / .well-known 是宝塔与证书签发文件，必须排除。
         run: |
-          lftp -u "$FTP_USER","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
+          cat > /tmp/deploy.lftp <<'EOF'
           set ftp:ssl-force yes
           set ssl:verify-certificate no
           set ftp:passive-mode yes
-          set net:timeout 30
-          set net:max-retries 2
-          set net:persist-retries 2
-          set mirror:parallel-transfer-count 3
+          set net:timeout 60
+          set net:max-retries 3
+          set net:persist-retries 3
+          set net:reconnect-interval-base 5
+          set net:reconnect-interval-max 30
+          set mirror:parallel-transfer-count 1
           mirror -R --delete --ignore-time --verbose \
             --exclude .user.ini \
             --exclude .well-known \
             site/ /
           EOF
+          ok=0
+          for attempt in 1 2 3; do
+            if lftp -u "$FTP_USER","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" -f /tmp/deploy.lftp; then
+              ok=1
+              break
+            fi
+            echo "同步第 $attempt 次失败，20 秒后重试"
+            sleep 20
+          done
+          [ "$ok" = 1 ]
