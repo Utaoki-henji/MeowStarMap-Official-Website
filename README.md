@@ -61,7 +61,7 @@
 | `FTP_PASSWORD` | FTP 密码 |
 | `FTP_PORT` | FTP 端口，缺省 `21` |
 
-同步按文件大小跳过未变文件（避免每次全量重传），带 `--delete` 清理远端多余文件，但排除宝塔的 `.user.ini` 与证书签发的 `.well-known/`。服务器需保持 Pure-FTPd 的 `PassivePortRange 39000 40000`、`ForcePassiveIP` 与对应安全组放行，否则被动模式数据通道连不上。
+同步按文件大小跳过未变文件（避免每次全量重传）。站点根目录**不执行** `--delete`：宝塔的 `.user.ini`、证书签发的 `.well-known/`、手工上传的安装包与其它静态下载文件都放在根目录，CI 只增改不删除；只有仓库管理的 `assets/`、`data/` 子目录会清理远端多余文件。需要从站点根目录提供下载的静态文件可直接用宝塔上传，不会被后续部署删除。服务器需保持 Pure-FTPd 的 `PassivePortRange 39000 40000`、`ForcePassiveIP` 与对应安全组放行，否则被动模式数据通道连不上。
 
 ## 构建工具链
 
