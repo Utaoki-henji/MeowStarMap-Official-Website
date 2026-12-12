@@ -46,7 +46,8 @@ jobs:
       - name: 同步 site/ 到服务器
         # Pure-FTPd 用自签名证书，关闭证书校验但仍走显式 TLS，避免密码明文传输。
         # --ignore-time：checkout 的 mtime 永远晚于服务器，按大小比较避免每次全量重传。
-        # --delete 清理远端多余文件；.user.ini / .well-known 是宝塔与证书签发文件，必须排除。
+        # --delete 清理远端多余文件；.user.ini / .well-known 是宝塔与证书签发文件，
+        # *.exe 是手工上传的客户端安装包，都不在 site/ 里，必须排除。
         run: |
           cat > /tmp/deploy.lftp <<'EOF'
           set ftp:ssl-force yes
@@ -61,6 +62,7 @@ jobs:
           mirror -R --delete --ignore-time --verbose \
             --exclude .user.ini \
             --exclude .well-known \
+            --exclude *.exe \
             site/ /
           bye
           EOF
