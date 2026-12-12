@@ -14,6 +14,8 @@
   site/data/dev-docs.js
   site/assets/shots/*.webp
   site/assets/about-wx.jpg
+  site/sitemap.xml
+  site/robots.txt
   site/.nojekyll
 
 用法：python perf/tools/build_site.py
@@ -33,6 +35,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -319,6 +322,29 @@ function ensureDev(){
 
     write_text_crlf(SITE / "index.html", shell)
     (SITE / ".nojekyll").write_bytes(b"")
+
+    # 12) sitemap：hash 路由的 SPA 对搜索引擎只有一个入口 URL，另附独立的两周年庆页面
+    sitemap_urls = (
+        "https://meow.qianqianlulu.cn/",
+        "https://meow.qianqianlulu.cn/anniversary.html",
+    )
+    sitemap = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(
+            f"  <url><loc>{url}</loc><lastmod>{date.today().isoformat()}</lastmod></url>\n"
+            for url in sitemap_urls
+        )
+        + "</urlset>\n"
+    )
+    write_text_crlf(SITE / "sitemap.xml", sitemap)
+    robots = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "\n"
+        "Sitemap: https://meow.qianqianlulu.cn/sitemap.xml\n"
+    )
+    write_text_crlf(SITE / "robots.txt", robots)
 
     # ── 自检 ──
     problems = []
