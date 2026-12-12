@@ -60,10 +60,12 @@ jobs:
           set net:reconnect-interval-base 5
           set net:reconnect-interval-max 30
           set mirror:parallel-transfer-count 1
+          # 任意命令失败即非零退出，避免 mirror 报错但 job 显示成功
+          set cmd:fail-exit yes
           mirror -R --ignore-time --verbose \
             --exclude .user.ini \
             --exclude .well-known \
-            --exclude *.exe \
+            --exclude-glob '*.exe' \
             site/ /
           mirror -R --delete --ignore-time --verbose site/assets/ /assets/
           mirror -R --delete --ignore-time --verbose site/data/ /data/
