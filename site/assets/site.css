@@ -2345,6 +2345,9 @@ html[data-theme="dark"] .lpx-btn.primary{color:#0f1420}
 #lp-nav .lp-gh:hover{border-color:var(--ac)}
 #lp-nav .lp-gh svg{width:16px;height:16px;display:block}
 #lp-nav .lp-gh:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* 与 #topbar .ghlink 同构：≥1000px 内容区恒为 940px（导航 padding 上限），文字不挤压品牌与路由；以下仍只留圆钮 */
+@media (min-width:1000px){#lp-nav .lp-gh{width:auto;padding:0 10px;gap:6px;font-family:var(--lp-font);font-size:13px;font-weight:500;line-height:1;white-space:nowrap}}
+@media (max-width:999px){#lp-nav .lp-gh span{display:none}}
 
 /* 3) 规范④/⑤导航溢出防护：.lp-links 为 gap:26px 的 flex，新增圆钮净增约 58px 占位。
       沿用 R36「窄屏隐藏配色圆点」既有口径（原 ≤560px）扩到 ≤900px，用约 100px 的圆点组吸收增量；

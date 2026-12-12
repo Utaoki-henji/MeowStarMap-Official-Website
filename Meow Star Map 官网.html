@@ -6,6 +6,9 @@
 <meta name="description" content="喵星图（MeowStarMap）是面向《无限暖暖》的桌面相册与媒体管理工具：图库管理、相机工坊、足迹地图、年度报告，自动整理游戏截图与拍照，喵星图.exe，喵星图客户端下载，喵星图PC端。">
 <meta name="keywords" content="无限暖暖,喵星图,MeowStarMap,桌面相册,纤璐不会摄影,奇迹套装,星之海,星图,starMap,巨量星图,无限暖暖工具集,无限暖暖相册管理,无限暖暖搭配码解析,无限暖暖家园方案管理,无限暖暖相机参数,无限暖暖共鸣记录统计,无限暖暖衣橱收集,无限暖暖妆容图鉴,无限暖暖满进动画,Infinity Nikki Toolkit">
 <meta name="baidu-site-verification" content="codeva-5rMpyikqO9" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"喵星图","alternateName":"MeowStarMap","applicationCategory":"MultimediaApplication","operatingSystem":"Windows","url":"https://meow.qianqianlulu.cn/","codeRepository":"https://github.com/QianQianLuLu1/MeowStarMap","downloadUrl":"https://github.com/QianQianLuLu1/MeowStarMap/releases"}
+</script>
 <!-- THEME:BEGIN 深色主题防闪烁引导（R7）：首帧前解析主题偏好（light/dark/auto，记忆于 localStorage.nikki_theme）并落到 html[data-theme]。
      七次精修层 P17 仅定义 html[data-theme="dark"] 单一深色作用域（auto 由 JS 实时同步系统偏好）。
      回滚 = 删除本注释对之间内容 + R7 深色样式分区（P17）+ THEME-UI 块。 -->
@@ -2375,6 +2378,9 @@ html[data-theme="dark"] .lpx-btn.primary{color:#0f1420}
 #lp-nav .lp-gh:hover{border-color:var(--ac)}
 #lp-nav .lp-gh svg{width:16px;height:16px;display:block}
 #lp-nav .lp-gh:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* 与 #topbar .ghlink 同构：≥1000px 内容区恒为 940px（导航 padding 上限），文字不挤压品牌与路由；以下仍只留圆钮 */
+@media (min-width:1000px){#lp-nav .lp-gh{width:auto;padding:0 10px;gap:6px;font-family:var(--lp-font);font-size:13px;font-weight:500;line-height:1;white-space:nowrap}}
+@media (max-width:999px){#lp-nav .lp-gh span{display:none}}
 
 /* 3) 规范④/⑤导航溢出防护：.lp-links 为 gap:26px 的 flex，新增圆钮净增约 58px 占位。
       沿用 R36「窄屏隐藏配色圆点」既有口径（原 ≤560px）扩到 ≤900px，用约 100px 的圆点组吸收增量；
@@ -2845,7 +2851,7 @@ html[data-theme="dark"] .lp-cta.lp-cta-anniv:hover,html[data-theme="dark"] .lp-c
       <button type="button" class="lp-link-btn" id="lp-dl-link" data-i18n="nav.dlBtn|下载">下载</button>
       <button type="button" class="lp-link-btn" id="lp-about-link" data-i18n="nav.about|关于">关于</button>
     </div>
-    <a class="lp-gh" href="https://github.com/QianQianLuLu1/MeowStarMap" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目主页" title="在 GitHub 查看项目主页与源码" data-i18n-aria="nav.ghAria|GitHub 项目主页" data-i18n-title="nav.ghTitle|在 GitHub 查看项目主页与源码"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+    <a class="lp-gh" href="https://github.com/QianQianLuLu1/MeowStarMap" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目主页" title="在 GitHub 查看项目主页与源码" data-i18n-aria="nav.ghAria|GitHub 项目主页" data-i18n-title="nav.ghTitle|在 GitHub 查看项目主页与源码"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></a>
   </div>
 </nav>
 <!-- LP-NAV:END -->
