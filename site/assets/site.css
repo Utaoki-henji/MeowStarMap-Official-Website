@@ -2351,12 +2351,8 @@ html[data-theme="dark"] .lpx-btn.primary{color:#0f1420}
 
 /* 3) 规范④/⑤导航溢出防护：.lp-links 为 gap:26px 的 flex，新增圆钮净增约 58px 占位。
       沿用 R36「窄屏隐藏配色圆点」既有口径（原 ≤560px）扩到 ≤900px，用约 100px 的圆点组吸收增量；
-      768/900 档实测溢出归零。900px 与 640px 均为项目既有断点，本层不新造断点。
-      ≤640px 再隐藏 #lp-dl-link：它与同栏 a[data-route="download"]「下载」及 hero 的「资源下载」
-      三重重复，且 390px 档圆点已隐、无处再吸收（实测该档改造前即溢出 +46px，本轮一度加重到 +86px）。
-      仅 display:none，markup 与 R21-UI 绑定原样保留，回滚只需删本条媒体查询 */
+      768/900 档实测溢出归零。900px 与 640px 均为项目既有断点，本层不新造断点。 */
 @media (max-width:900px){#lp-nav .lp-thdots{display:none}}
-@media (max-width:640px){#lp-nav #lp-dl-link{display:none}}
 /* 4) 390px 档的余量只能从容器宽度里要：#lp-links 原 max-width:58vw（R40 层）在该档只有 226px，
       而 .lp-links 是 overflow-x:auto + 滚动条隐藏，被裁项零提示。放宽到 66vw 后实测溢出 +74 → +43，
       优于改造前的 +46。上限 calc(100vw - 133px) 不可省：裸 66vw 在 360px 会把 .lp-brand 挤成
@@ -2645,14 +2641,13 @@ html[data-lang="ar"] body[data-view="landing"] #app .lp-root:has(.lpx-stats) :is
 #lp-nav .lp-links{--lp-nav-gap:clamp(8px,1.25vw,22px);flex:1 1 auto;min-width:0;max-inline-size:min(100%,1080px);margin-inline-start:auto;overflow:visible;gap:var(--lp-nav-gap)}
 #lp-nav .lp-routes{display:flex;align-items:center;gap:inherit;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
 #lp-nav .lp-routes::-webkit-scrollbar{display:none}
-#lp-nav .lp-actions{display:flex;align-items:center;gap:inherit;flex:1 0 auto;min-inline-size:calc(19.5em + var(--lp-nav-gap) + var(--lp-nav-gap));font-size:13.5px}
+#lp-nav .lp-actions{display:flex;align-items:center;gap:inherit;flex:1 0 auto;min-inline-size:calc(13em + var(--lp-nav-gap));font-size:13.5px}
 #lp-nav .lp-actions>:is(a,button){display:inline-flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;text-align:center}
 @media (min-width:641px){#lp-nav .lp-actions>:is(a,button){flex:1 1 0}}
 @media (max-width:640px){
   #lp-nav .lp-brand{flex:0 1 116px;min-width:0;white-space:normal;line-height:1.1}
   #lp-nav .lp-actions{flex:0 0 auto;min-inline-size:max-content;justify-content:space-between}
   #lp-nav .lp-actions>:is(a,button){flex:0 0 auto}
-  #lp-nav .lp-actions>#lp-dl-link{display:none}
 }
 @media (max-width:400px){
   #lp-nav .lp-links,#lp-nav .lp-actions{gap:4px}

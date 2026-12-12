@@ -5,7 +5,7 @@
 > **当前基线 R60（20261128），内容于 2026-12-11 按 3.0 更新**：产品文案、隐私说明与开发者文档已对齐 3.0；用户教程入口暂时下架（旧链接重定向首页，教程资产保留待重写）。
 >
 > - **单文件版** `Meow Star Map 官网.html`：**23,195,629 B（22.12 MiB）**。48 张教程截图为**无损 WebP**（逐像素等同原 PNG），另内嵌六语词典与 i18next 23.16.8 运行时（MIT）。
-> - **多文件版** [`site/`](site/)：首屏阻塞 **1,463,322 B（1.40 MiB）**（`site/index.html` 556,287 B + `site/assets/site.css` 907,035 B）。开发者文档按需加载；教程数据与截图仍随产物发布但入口已下架，落地页不再请求。
+> - **多文件版** [`site/`](site/)：首屏阻塞 **1,462,344 B（1.39 MiB）**（`site/index.html` 555,801 B + `site/assets/site.css` 906,543 B）。开发者文档按需加载；教程数据与截图仍随产物发布但入口已下架，落地页不再请求。
 > - **六语 i18n**（zh / en / fr / es / ru / ar）：译文唯一编辑入口是 [`locales/`](locales/README.md)，由 `perf/tools/build_i18n.py` 单向注入。
 >
 > 版本与基线变化见 [CHANGELOG.md](CHANGELOG.md)。
@@ -19,7 +19,7 @@
 
 站点交付源文件是 `Meow Star Map 官网.html`，包含全部 HTML/CSS/JS、六语词典、字体子集、图标和截图；教程与开发者数据的 canonical source 为 `content/tutorial.json` 与 `content/dev-docs.json`，由 `perf/tools/build_content.py` 注入 HTML 数据块。站点本体无前端构建工具或框架。单文件版资源以 `data:` 内联，唯一外部请求是百度统计脚本（`https://hm.baidu.com/hm.js?40a483c3be263a530cc85b93c7b007c1`，离线或被拦截时静默失败，不影响功能）。
 
-`site/` 是同一份站点的**多文件线上版**（由 `perf/tools/build_site.py` 生成）：首屏阻塞资源为 **1.40 MiB**（`index.html` + `assets/site.css`）。开发者文档拆成独立文件按需加载；教程入口下架后教程数据与 48 张截图仍随产物发布，但落地页不请求。单文件版仍保留作为离线交付。
+`site/` 是同一份站点的**多文件线上版**（由 `perf/tools/build_site.py` 生成）：首屏阻塞资源为 **1.39 MiB**（`index.html` + `assets/site.css`）。开发者文档拆成独立文件按需加载；教程入口下架后教程数据与 48 张截图仍随产物发布，但落地页不请求。单文件版仍保留作为离线交付。
 
 站点通过 hash 路由组织五级界面：
 
