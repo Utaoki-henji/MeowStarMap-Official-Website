@@ -71,10 +71,11 @@ def scan_dynamic(s: str) -> dict:
     R38 外观名（look.<id>.n / .d）。这些键在代码里是拼接出来的，静态正则抓不到，
     但译文同样要交付，故从源结构里解析出「键 → 中文默认值」。"""
     out = {}
+    s = s.replace("\r\n", "\n")
     i = s.find("  var DATA={")
     if i > 0:
-        j = s.find("\r\n  };", i)
-        for line in s[i:j].split("\r\n"):
+        j = s.find("\n  };", i)
+        for line in s[i:j].split("\n"):
             t = line.strip()
             if ":{b:[" not in t:
                 continue
@@ -229,26 +230,25 @@ def cmd_check() -> int:
     anchors = [
         "var DATA=null, MODS=null, ORDER=[], byId={}, modById={};",
         "var lowCache={};",
-        "if(h==='/all'||h==='/tutorial'||/^\\/m\\d+(\\/|$)/.test(h)) ensureTut();",
+        "if(h==='/all'||h==='/tutorial'||/^\\/m\\d+(\\/|$)/.test(h)){ if(location.hash!=='#/') location.replace('#/'); return; }",
         "  if(USER_SB!==null) return USER_SB;\r\n  ensureTut();",
         "var DEV_SB=(function(){",
         "var devCatById={}, devGrpById={}, devDocById={};",
         '<img\\b[^>]*\\bsrc="(data:image\\/[^"]+)"',
-        "  ensureTut();  /* R46：搜索读 MODS/ORDER，首次输入时才解析数据 */",
     ]
     for a in anchors:
-        if a not in s:
+        if a not in s and a.replace("\r\n", "\n") not in s:
             fail.append("build_site 锚点缺失：%s" % a[:50])
 
     # 数据行未被触碰
     # 口径与 r45 A7 一致：整行长度（含 script 标签前后缀），不是 JSON 载荷长度
     sizes = {}
     for name, marker in (("tut", 'id="tut-data"'), ("dev", 'id="dev-data"')):
-        hit = [ln for ln in s.split("\n") if marker in ln and len(ln) > 100000]
+        hit = [ln for ln in s.split("\n") if marker in ln and len(ln) > 10000]
         sizes[name] = len(hit[0].rstrip("\r")) if hit else -1
 
     print("keys=%d (MKT %d / BI %d) packs=%s data=%s" % (len(keys), len(mkt), len(bi), LANGS, sizes))
-    if sizes != {"tut": 21357365, "dev": 1549081}:
+    if sizes != {"tut": 21357365, "dev": 23841}:
         print("WARN 数据行长度与 canonical content 生成基线不同（若本轮确实动过数据行请更新本口径）：%s" % sizes)
     if fail:
         print("FAIL %d 项：" % len(fail))

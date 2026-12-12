@@ -51,10 +51,10 @@ def validate_content(tutorial: dict, dev_docs: dict) -> None:
         raise ValueError("tutorial modules must contain exactly 9 entries")
     if not isinstance(pages, list) or len(pages) != 36:
         raise ValueError("tutorial pages must contain exactly 36 entries")
-    if not isinstance(cats, list) or len(cats) != 12:
-        raise ValueError("dev-docs cats must contain exactly 12 entries")
-    if not isinstance(docs, dict) or len(docs) != 104:
-        raise ValueError("dev-docs docs must contain exactly 104 entries")
+    if not isinstance(cats, list) or not cats:
+        raise ValueError("dev-docs cats must be a non-empty list")
+    if not isinstance(docs, dict) or not docs:
+        raise ValueError("dev-docs docs must be a non-empty object")
 
     module_ids = [m.get("id") for m in modules]
     page_ids = [p.get("id") for p in pages]
@@ -94,8 +94,8 @@ def validate_content(tutorial: dict, dev_docs: dict) -> None:
         referenced_docs.extend(cat.get("pages", []))
         for group in groups:
             referenced_docs.extend(group.get("pages", []))
-    if len(group_ids) != 12 or len(set(group_ids)) != 12 or not all(group_ids):
-        raise ValueError("dev-docs groups must contain exactly 12 unique IDs")
+    if len(set(group_ids)) != len(group_ids) or not all(group_ids):
+        raise ValueError("dev-docs group IDs must be non-empty and unique")
     if len(referenced_docs) != len(set(referenced_docs)) or set(referenced_docs) != set(docs):
         raise ValueError("dev-docs category/group references must cover every document exactly once")
 

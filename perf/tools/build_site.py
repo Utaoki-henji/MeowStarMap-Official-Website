@@ -2,8 +2,8 @@
 """从「无损 WebP 单文件版」生成多文件站点 site/。
 
 设计目标（网络加载速度）：
-  - 落地页只下载 shell（HTML/CSS/JS/字体/图标），不再为约 24.04 MiB 的单文件源付费；
-  - 教程截图改为独立 .webp 文件：按页、按需、可缓存，`#/all` 也真正惰性加载；
+  - 落地页只下载 shell（HTML/CSS/JS/字体/图标），不再为约 22.12 MiB 的单文件源付费；
+  - 教程截图改为独立 .webp 文件（教程入口已下架，资产保留，落地页不请求）；
   - 教程 / 开发文档数据改为 external classic script，按路由加载并自动重渲；
   - 入口 hover 预取 + 空闲预取，切换路由近零等待。
 
@@ -18,7 +18,7 @@
 
 用法：python perf/tools/build_site.py
 
-定位（勿误解）：本脚本不是构建框架，而是「把 25 MB 单文件转换成多文件站点」的转换器。
+定位（勿误解）：本脚本不是构建框架，而是「把 23 MB 单文件转换成多文件站点」的转换器。
 除「抽数据」与「拆 CSS」外，其余步骤都是对源文件的字符串锚点替换，每步自带 FAIL 守卫；
 它没有增量构建 / 任务图 / 插件体系 / 监听热更新 / CI 流水线，也没有 package.json。
 源文件结构一变，这里必须同步改——所以不要手改 site/ 产物，改完脚本重跑即可。
@@ -165,7 +165,7 @@ def main() -> int:
     end = shell.index("var lowCache={};", start)
     new_layer = r"""/* ═══ 多文件版数据层（20261116 性能轮）═══
    教程 / 开发文档数据外置为 classic script，按路由加载；file:// 直开同样可用。
-   落地页不请求任何数据文件；教程数据在空闲时预取，hover 入口时也会预取。 */
+   落地页不请求任何数据文件；教程已下架不预取，开发者文档 hover 入口时预取。 */
 var DATA=null, MODS=null, ORDER=[], byId={}, modById={}, DEV=null;
 var _tutState=0, _devState=0;
 function needsTut(){var h=(location.hash||'#/').slice(1).split('@')[0];return h==='/all'||h==='/tutorial'||/^\/m\d+(\/|$)/.test(h);}
@@ -225,6 +225,7 @@ function ensureDev(){
     block = shell[s:e]
     inner = block[len("var DEV_SB=(function(){\r\n"): block.rindex("})();")]
     inner = inner.replace("if(!DEV)return '';", "", 1).rstrip()
+    inner = re.sub(r"^(?:[ \t]*\r?\n)+", "", inner)
     if inner.endswith("return h;"):
         inner = inner[: -len("return h;")].rstrip()
     new_dev_sb = (
@@ -257,29 +258,18 @@ function ensureDev(){
     shell = shell[:s] + new_idx + shell[e:]
 
     # 6) render：数据未就绪时占位 + 提前返回
-    old_guard = "  if(h==='/all'||h==='/tutorial'||/^\\/m\\d+(\\/|$)/.test(h)) ensureTut();"
+    old_guard = "  if(h==='/all'||h==='/tutorial'||/^\\/m\\d+(\\/|$)/.test(h)){ if(location.hash!=='#/') location.replace('#/'); return; }"
     if old_guard not in shell:
         print("FAIL: render 守卫未匹配")
         return 1
     new_guard = (
-        "  /* 多文件版：教程 / 开发文档按需加载；未就绪先渲染占位，数据到达后自动重渲 */\r\n"
-        "  if((h==='/all'||h==='/tutorial'||/^\\/m\\d+(\\/|$)/.test(h)) && !ensureTut()){ renderPending('教程数据加载中…'); return; }\r\n"
+        "  /* 多文件版：教程已下架；开发文档按需加载，未就绪先渲染占位 */\r\n"
+        "  if(h==='/all'||h==='/tutorial'||/^\\/m\\d+(\\/|$)/.test(h)){ if(location.hash!=='#/') location.replace('#/'); return; }\r\n"
         "  if((h==='/dev'||h.indexOf('/dev/')===0) && !ensureDev()){ renderPending('开发者文档加载中…'); return; }"
     )
     shell = shell.replace(old_guard, new_guard, 1)
 
-    # 7) 搜索：数据未就绪时先触发加载（载入后若输入框仍有内容会自动重放）
-    old_search = "  ensureTut();  /* R46：搜索读 MODS/ORDER，首次输入时才解析数据 */"
-    if old_search not in shell:
-        print("FAIL: 搜索守卫未匹配")
-        return 1
-    shell = shell.replace(
-        old_search,
-        "  if(!DATA){ ensureTut(); return; }  /* 多文件版：搜索依赖教程数据，首次输入触发加载 */",
-        1,
-    )
-
-    # 8) 封面：接受外置图片路径（原来是 data:image/ 仅内嵌）
+    # 7) 封面：接受外置图片路径（原来是 data:image/ 仅内嵌）
     old_cover = r'/<img\b[^>]*\bsrc="(data:image\/[^"]+)"/i'
     new_cover = r'/<img\b[^>]*\bsrc="(data:image\/[^"]+|assets\/shots\/[^"]+)"/i'
     if old_cover not in shell:
@@ -296,16 +286,11 @@ function ensureDev(){
         "  app.innerHTML='<div class=\"wrap\"><div class=\"empty-ill\"><b>'+esc(msg)+'</b>'\r\n"
         "    +'<span>数据在首次进入对应模块时按需加载，之后由浏览器缓存。</span></div></div>';\r\n"
         "}\r\n"
-        "function prefetchTut(){ if(!DATA && _tutState===0) ensureTut(); }\r\n"
-        "requestAnimationFrame(function(){ if(!needsTut()) return; ensureTut(); });\r\n"
-        "if('requestIdleCallback' in window){ requestIdleCallback(prefetchTut,{timeout:3000}); }\r\n"
-        "else { setTimeout(prefetchTut,1800); }\r\n"
+        "/* 教程已下架：不再预取教程数据；仅开发者文档在 hover 时预取 */\r\n"
         "document.addEventListener('mouseover',function(e){\r\n"
         "  var t=e.target;\r\n"
-        "  var a=t&&t.closest?t.closest('a[href=\"#/tutorial\"],a[href=\"#/all\"],a[href=\"#/dev\"],a[href^=\"#/dev/\"],a[href^=\"#/m\"]'):null;\r\n"
-        "  if(!a)return;\r\n"
-        "  var href=a.getAttribute('href')||'';\r\n"
-        "  if(href==='#/dev'||href.indexOf('#/dev/')===0) ensureDev(); else ensureTut();\r\n"
+        "  var a=t&&t.closest?t.closest('a[href=\"#/dev\"],a[href^=\"#/dev/\"]'):null;\r\n"
+        "  if(a) ensureDev();\r\n"
         "},true);\r\n\r\n"
     )
     shell = shell[:idx] + extra + shell[idx:]
