@@ -54,21 +54,21 @@ jobs:
           set ftp:ssl-force yes
           set ssl:verify-certificate no
           set ftp:passive-mode yes
-          set net:timeout 60
-          set net:max-retries 3
-          set net:persist-retries 3
+          set net:timeout 90
+          set net:max-retries 5
+          set net:persist-retries 10
           set net:reconnect-interval-base 5
           set net:reconnect-interval-max 30
           set mirror:parallel-transfer-count 1
           # 任意命令失败即非零退出，避免 mirror 报错但 job 显示成功
           set cmd:fail-exit yes
-          mirror -R --ignore-time --verbose \
+          mirror -R --continue --ignore-time --verbose \
             --exclude .user.ini \
             --exclude .well-known \
             --exclude-glob '*.exe' \
             site/ /
-          mirror -R --delete --ignore-time --verbose site/assets/ /assets/
-          mirror -R --delete --ignore-time --verbose site/data/ /data/
+          mirror -R --continue --delete --ignore-time --verbose site/assets/ /assets/
+          mirror -R --continue --delete --ignore-time --verbose site/data/ /data/
           bye
           EOF
           ok=0
