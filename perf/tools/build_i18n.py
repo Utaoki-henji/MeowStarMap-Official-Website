@@ -28,6 +28,13 @@ HTML = ROOT / "Meow Star Map 官网.html"
 LOCALES = ROOT / "locales"
 LANGS = ["en", "fr", "es", "ru", "ar"]
 BI_PREFIX = ("doc.", "gate.", "top.", "tut.", "dev.", "search.", "notice.")
+# TN() 的复数后缀：引擎 tc() 查 key.one / key.other（见 HTML 内 R52-I18N 引擎）。
+# 这些键在源码里由 TN('key',n,'中文') 拼出，静态正则只能抽到基名，故在 --check 里显式放行。
+PLURAL_SUFFIX = (".one", ".other")
+# 允许在非中文包里保留中文的键：站外账号检索词，按「Xianlu（原名）」双写，属有意保留。
+CJK_ALLOW = {"pg.dl.o1.d"}
+CJK_RE = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
+PH_RE = re.compile(r"\{\{(\w+)\}\}")
 
 # T('key','中文') / TN('key', 表达式 ,'中文')
 RE_T = re.compile(r"(?<![\w.$])T\('([A-Za-z0-9_.]+)','([^']*)'")
@@ -120,6 +127,30 @@ def load_locale(lang: str) -> dict:
         return json.load(f)
 
 
+def load_locale_dups(lang: str):
+    """返回 (pack, 重复键列表)。json.load 会静默保留最后一个同名键，交付前必须先抓出来。"""
+    p = LOCALES / ("ui.%s.json" % lang)
+    if not p.exists():
+        return {}, []
+    dups = []
+
+    def hook(pairs):
+        seen = set()
+        for k, _ in pairs:
+            if k in seen:
+                dups.append(k)
+            seen.add(k)
+        return dict(pairs)
+
+    with open(p, "r", encoding="utf-8") as f:
+        return json.load(f, object_pairs_hook=hook), dups
+
+
+def scan_tn(s: str) -> set:
+    """TN() 基名集合；其复数后缀是合法键（只允许出现在 en 包里，TN 均为 BI 前缀）。"""
+    return {m.group(1) for m in RE_TN.finditer(s)}
+
+
 def data_block_span(s: str, block_id: str):
     open_tag = '<script id="%s" type="application/json">' % block_id
     i = s.find(open_tag)
@@ -161,17 +192,27 @@ def cmd_check() -> int:
 
     mkt = {k for k in keys if not is_bi(k)}
     bi = {k for k in keys if is_bi(k)}
+    tn = scan_tn(s)
+    plural = {k + suf for k in tn for suf in PLURAL_SUFFIX}
+    warn = []
+    cover = {}
 
     for lang in LANGS:
-        pack = load_locale(lang)
+        pack, dups = load_locale_dups(lang)
         if not pack:
             fail.append("ui.%s.json 缺失或为空" % lang)
             continue
+        for k in sorted(set(dups)):
+            fail.append("ui.%s.json 重复键 %s（同名键会被静默覆盖）" % (lang, k))
         got = set(pack)
-        miss = mkt - got
-        extra = got - mkt - (bi if lang == "en" else set())
+        # en 是工作区侧的唯一译文来源（fr/es/ru/ar 经 fallbackLng 回落英文），
+        # 因此 MKT + BI + TN 复数键都必须齐；其它语种只要求 MKT。
+        need = mkt | (bi | plural if lang == "en" else set())
+        miss = need - got
+        extra = got - mkt - (bi if lang == "en" else set()) - (plural if lang == "en" else set())
         if miss:
-            fail.append("ui.%s.json 缺 MKT 键 %d 个，如 %s" % (lang, len(miss), sorted(miss)[:3]))
+            fail.append("ui.%s.json 缺 %d 键（%s），如 %s" % (
+                lang, len(miss), "MKT+BI+复数" if lang == "en" else "MKT", sorted(miss)[:3]))
         if extra:
             fail.append("ui.%s.json 有多余键 %d 个，如 %s" % (lang, len(extra), sorted(extra)[:3]))
         if lang != "en":
@@ -185,6 +226,23 @@ def cmd_check() -> int:
                 fail.append("ui.%s.json %s 含非法字符（</script / U+2028/2029 / NUL）" % (lang, k))
             elif "undefined" in v:
                 fail.append("ui.%s.json %s 含 undefined" % (lang, k))
+            if not isinstance(v, str):
+                continue
+            # 占位符：译文必须与中文默认值同集合（顺序不限），且不得出现未声明的变量
+            base = k
+            for suf in PLURAL_SUFFIX:
+                if base.endswith(suf) and base[: -len(suf)] in keys:
+                    base = base[: -len(suf)]
+            want = set(PH_RE.findall(keys.get(base, "")))
+            have = set(PH_RE.findall(v))
+            if have - want:
+                fail.append("ui.%s.json %s 出现未声明插值 %s" % (lang, k, sorted(have - want)))
+            elif want - have:
+                fail.append("ui.%s.json %s 缺插值 %s（中文默认值有）" % (lang, k, sorted(want - have)))
+            # 中文残留：非中文包正文里不应出现汉字（账号检索词按 CJK_ALLOW 例外）
+            if lang != "en" and k not in CJK_ALLOW and CJK_RE.search(v):
+                warn.append("ui.%s.json %s 含汉字" % (lang, k))
+        cover[lang] = len(mkt & got)
 
     # 教程包占位与图片数量
     tp = LOCALES / "tutorial.en.json"
@@ -248,8 +306,16 @@ def cmd_check() -> int:
         sizes[name] = len(hit[0].rstrip("\r")) if hit else -1
 
     print("keys=%d (MKT %d / BI %d) packs=%s data=%s" % (len(keys), len(mkt), len(bi), LANGS, sizes))
-    if sizes != {"tut": 21357365, "dev": 23841}:
+    bi_en = len(bi & set(load_locale("en")))
+    print("完整度：" + " ".join("%s %d/%d%s" % (l, cover.get(l, 0), len(mkt),
+                                              " 100%" if cover.get(l, 0) == len(mkt) else "") for l in LANGS)
+          + "；en BI %d/%d，复数键 %d/%d" % (bi_en, len(bi), len(plural & set(load_locale("en"))), len(plural)))
+    if sizes != {"tut": 21357365, "dev": 52958}:
         print("WARN 数据行长度与 canonical content 生成基线不同（若本轮确实动过数据行请更新本口径）：%s" % sizes)
+    if warn:
+        print("WARN %d 项：" % len(warn))
+        for x in warn:
+            print("  -", x)
     if fail:
         print("FAIL %d 项：" % len(fail))
         for x in fail:

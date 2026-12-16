@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 营销侧 | 落地页、5 个二级页、页脚、关于、`#lp-nav`、下载面板、配色/外观/主题、卡片详情 | zh en fr es ru ar | `ui.{en,fr,es,ru,ar}.json`（zh 是源码里的 inline default） |
 | 工作区侧 | 身份门、教程族（入口暂时下架，数据保留）、开发者工作台页框 | zh + en | 仅 `ui.en.json` |
-| 开发者文档库正文 | 17 篇技术文档（5 个板块） | **永久不译** | — |
+| 开发者文档库正文 | 22 篇技术文档（6 个板块） | **永久不译** | — |
 
 **开发者文档库永久只提供中文原文**，这是既定产品边界：它的读者是开发者，
 逐语维护的成本与失真风险都不可接受。
@@ -36,15 +36,37 @@ python perf/tools/build_site.py
 
 ## 键的两个归属（重要）
 
-键表共 **369 键**，按前缀分两层：
+键表共 **361 键**，按前缀分两层：
 
 | 层 | 前缀 | 键数 | 要求 |
 |---|---|---|---|
-| **MKT**（营销侧，6 语必填） | `about` `adv` `dl` `dt` `feat` `foot` `hero` `lang` `look` `nav` `palette` `pg` `stats` `theme` `title` `toast` | 282 | `ui.{en,fr,es,ru,ar}.json` 五个文件**键集合必须一致**；缺一即 `--check` 判 FAIL |
-| **BI**（工作区侧，只做中英） | `dev` `doc` `gate` `notice` `search` `top` `tut` | 87 | 这 7 个前缀的键**不允许**出现在 `ui.{fr,es,ru,ar}.json`，出现即判 FAIL，避免出现「半译」状态 |
+| **MKT**（营销侧，6 语必填） | `about` `adv` `dl` `dt` `feat` `foot` `hero` `lang` `look` `nav` `palette` `pg` `stats` `theme` `title` `toast` | 281 | `ui.{en,fr,es,ru,ar}.json` 五个文件**键集合必须一致**；缺一即 `--check` 判 FAIL |
+| **BI**（工作区侧，只做中英） | `dev` `doc` `gate` `notice` `search` `top` `tut` | 80 | 这 7 个前缀的键**不允许**出现在 `ui.{fr,es,ru,ar}.json`，出现即判 FAIL，避免出现「半译」状态 |
 
 > 注：`cta.*` 不在当前键表中，相关文案归入 `pg.*` / `dt.*`；
 > `title.*` 是 MKT 前缀，容易被误当成 BI，请勿混淆。
+
+### 复数键（唯一允许的派生键）
+
+`TN('key',n,'中文默认值')` 在运行期查的是 `key.one` / `key.other`（引擎 `tc()`，见单文件
+`R52-I18N` 引擎）。因此 `ui.en.json` 里**允许**并且**必须**为每个 `TN()` 基名补
+`<key>.one` 与 `<key>.other` 两条；缺失时英文界面会静默回落到中文默认值（`{{n}} 篇`）。
+
+- 只有 en 需要：zh 由 `tc()` 直接走中文默认值；BI 前缀本身不允许出现在 fr/es/ru/ar。
+- `--check` 会按源码里的 `TN()` 基名放行这两个后缀，其它任何「键表里没有的键」仍判 FAIL。
+- 当前 6 个 TN 基名：`dev.docsCount` `dev.catsTip` `dev.countPages` `dev.countGroups`
+  `dev.countDocs` `tut.allTip`（12 条复数键）。
+
+## 校验口径（`--check` 逐项）
+
+1. **parity**：五个非中文包的键集合 = MKT 键集合；en 必填 MKT + BI + 上述复数键（工作区侧回落英文，缺一即 FAIL）。
+2. **重复键**：同一文件内同名键出现两次即 FAIL（`json.load` 会静默覆盖，必须显式抓）。
+3. **空值 / 非法字符**：空串、`</script`、U+2028/2029、NUL、`undefined` 均 FAIL。
+4. **插值 parity**：译文里的 `{{x}}` 集合必须与中文默认值一致；多出未声明变量、漏掉已有变量都 FAIL。
+5. **中文残留**：非中文包正文出现汉字记 WARN（`pg.dl.o1.d` 的账号原名属白名单）。
+6. **教程包**：图片占位 48、页数 36、`mods` 9 与 `#tut-data` 同构。
+7. **零外链**：`@font-face` 计数、无外链 `<link>` / `<script src>` / `url(http)`。
+8. **数据行口径**：`#tut-data` / `#dev-data` 整行长度对齐生成基线，防止误改数据行。
 
 ## 写法约定
 
@@ -67,6 +89,23 @@ python perf/tools/build_site.py
 - `home` 必须保留 9 张 `.mod-card` 且每张含 `.mc-emoji/.mc-name/.mc-desc/.mc-count`，
   否则 `buildHomeGrid()` 抛错并回退中文首页。
 - `pages[].text` 是搜索语料（英文），非中英语种的搜索会同时匹配英文与中文语料。
+
+## 加载与分发（R66）
+
+译文只有两份拷贝，都是生成物，改译文后按「编辑流程」重跑即可：
+
+| 产物 | 形态 | 首帧开销 |
+|---|---|---|
+| 单文件 `Meow Star Map 官网.html` | 六个 `#i18n-*` 内联 JSON 块 | 0（离线自包含；引擎按需 `JSON.parse`，未激活语种零解析） |
+| 多文件 `site/data/i18n.<id>.js` | 每个语种一个 classic script，写入 `window.__I18NPACKS` | zh 0 个包；其它语种 en + 本语种 2 个包 |
+
+- `<head>` 的 `I18N-BOOT` 注释对负责首帧：按判定链取包并以 parser-blocking 写入，随后引擎摘除
+  `html[data-i18n-boot]`（该属性存在时 body 不可见，避免先出中文再跳译文）。
+- 切换语言：包已在内存则同步原子切换；不在则先 `__i18nLoadPack()` 取包再切，等待期界面保持原语言，
+  不会露出键名。语言菜单打开时 `prefetch()` 预取其余语种。
+- `t()` / `TN()` / `window.__i18n.*` 的既有调用方式与同步语义不变；单文件版不注入 `__i18nLoadPack`，
+  懒加载自动空转。
+- 完整清单与体积/测试数据见 [INVENTORY.md](INVENTORY.md)。
 
 ## 已知限制（有意取舍）
 

@@ -5,21 +5,25 @@
 
 > 根目录的单文件版仍保留为「离线双击」交付形态；`site/` 是同一份站点的网络优化版。
 
-## 体积（Windows CRLF 工作树实测，2026-11-28）
+## 体积（2026-12-15 R66 实测）
 
-| 文件 | 原始 | gzip -9 | brotli q11 | 加载时机 |
-|---|---|---|---|---|
-| `index.html` | 556,307 B（543.3 KiB） | 189,960 | 163,865 | 首屏阻塞 |
-| `assets/site.css` | 906,614 B（885.4 KiB） | 575,024 | 552,068 | 首屏阻塞（与 index 并行，可独立缓存） |
-| `data/tutorial.js` | 66,743 B（65.2 KiB） | 17,015 | 14,367 | 教程路由（空闲/悬停时预取） |
-| `data/dev-docs.js` | 2,095,892 B（2.00 MiB） | 480,742 | 331,093 | 首次进入 `#/dev` |
-| `assets/shots/*.webp`（48 张） | 15,991,294 B | — | — | 每页 1–3 张，`loading="lazy"` |
-| `assets/about-wx.jpg` | 238,007 B（232.4 KiB） | 199,337 | 194,831 | 打开「关于 → 微信」时懒加载 |
+| 文件 | 原始 | gzip -9 | 加载时机 |
+|---|---|---|---|
+| `index.html` | 426,761 B（416.8 KiB） | 158,232 | 首屏阻塞 |
+| `assets/site.css` | 907,721 B（886.4 KiB） | 576,128 | 首屏阻塞（与 index 并行，可独立缓存） |
+| `data/i18n.en.js` | 19,731 B | 6,608 | 非中文首屏必取（工作区英文兜底） |
+| `data/i18n.{fr,es,ru,ar}.js` | 17,407 / 16,955 / 24,401 / 20,117 B | 5,814 / 5,544 / 6,536 / 5,894 | 仅当前语种首屏取；其余语种在语言菜单打开时预取 |
+| `data/i18n.tut-en.js` | 48,121 B | 14,133 | 教程路由（入口已下架，落地页不请求） |
+| `data/tutorial.js` | 66,743 B（65.2 KiB） | 17,015 | 教程路由（入口已下架，落地页不请求） |
+| `data/dev-docs.js` | 83,512 B（81.6 KiB） | — | 首次进入 `#/dev` |
+| `assets/shots/*.webp`（48 张） | 15,991,294 B | — | 每页 1–3 张，`loading="lazy"` |
+| `assets/about-wx.jpg` | 238,007 B（232.4 KiB） | 199,337 | 打开「关于 → 微信」时懒加载 |
 
-首屏阻塞（本地 HTTP、无压缩）：`index.html` + `assets/site.css` = **1,462,921 B（1.40 MiB）**；
-若计入空闲预取的 `tutorial.js`，首屏窗口合计 **1,529,664 B（1.46 MiB）**。
-原单文件版是 **25,261,876 B（24.09 MiB）**，与含预取口径相差约 **17×**。
-单文件版压缩后 gzip-9 为 17,632,604 B、brotli q11 为 17,191,102 B（base64 + WebP 熵高，收益有限）。
+首屏阻塞（本地 HTTP、无压缩）：`index.html` + `assets/site.css` = **1,334,482 B（1.27 MiB）**。
+中文首屏不再下载任何语言包；其它语种另取 en + 本语种两包（fr 1,371,620 B / es 1,371,168 B /
+ar 1,374,330 B / ru 1,378,614 B）。R64 基线是 1,473,090 B（六语全内联），R66 中文口径 **-138,608 B（-9.4%）**，
+`index.html` 单项 **-140,233 B（-24.7%）**。
+原单文件版仍是 23,260,283 B（22.18 MiB），与首屏口径相差约 17×。
 
 ## 运行
 
@@ -36,8 +40,8 @@ python -m http.server 8080
 
 ## 部署建议
 
-- 开 gzip 或 brotli：首屏阻塞 1,462,921 B → gzip-9 764,984 B（约 0.73 MiB）/ brotli q11 715,933 B（约 0.68 MiB）；`dev-docs.js` 2,095,892 B → 480,742 / 331,093 B。
-- 缓存：`assets/shots/*` 内容随截图更新，`assets/site.css` 内容随样式更新；文件名均未带内容哈希，部署时应让 `index.html` 与 `assets/site.css` 同步失效。`data/*` 建议较短缓存或 `no-cache`。
+- 开 gzip 或 brotli：首屏阻塞 1,334,482 B → gzip-9 734,360 B（约 0.70 MiB），其中 `index.html` 单项 158,232 B。
+- 缓存：`assets/shots/*` 内容随截图更新，`assets/site.css` 内容随样式更新；文件名均未带内容哈希，部署时应让 `index.html` 与 `assets/site.css` 同步失效。`data/*` 建议较短缓存或 `no-cache`；`data/i18n.*.js` 随译文更新，同样按 `no-cache` 处理最稳。
 - 服务器需要能返回 `.webp` 的正确 MIME（`image/webp`）；字体与图标以 `data:` 内联，无独立 `.woff2` 请求。
 - `.nojekyll` 已放置：GitHub Pages 部署时不会走 Jekyll 处理。
 
@@ -45,8 +49,9 @@ python -m http.server 8080
 
 ```
 site/
-  index.html            单页应用 shell（CSS 外链 assets/site.css；JS/字体/图标/六语词典内联）
+  index.html            单页应用 shell（CSS 外链 assets/site.css；JS/字体/图标内联，六语词典外置）
   assets/site.css       全站样式（字体子集与图标仍以 data: 内联）
+  data/i18n.<lang>.js   window.__I18NPACKS['<lang>'] = {...}  六语词典 + 教程英文包（R66 外置）
   data/tutorial.js      window.__TUT__ = {...}   教程数据（图片为相对路径）
   data/dev-docs.js      window.__DEV__  = {...}  开发者文档
   assets/shots/*.webp   48 张 1400×900 截图（无损 WebP，逐像素等同原 PNG）

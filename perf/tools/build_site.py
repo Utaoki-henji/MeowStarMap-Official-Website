@@ -12,6 +12,7 @@
   site/assets/site.css        （R56：内联 <style> 拆为独立样式表）
   site/data/tutorial.js
   site/data/dev-docs.js
+  site/data/i18n.<lang>.js    （R66：六语词典外置，首屏按语种只取 en + 当前语种）
   site/assets/shots/*.webp
   site/assets/about-wx.jpg
   site/sitemap.xml
@@ -163,6 +164,34 @@ def main() -> int:
             count=1,
         )
 
+    # 1.5) R66 语言包外置：六语词典从 shell 拆成 data/i18n.<lang>.js
+    #      六语全内联时每张页面都要为 145 KB 的词典付费（占 index.html 的 25.6%），
+    #      而任何一次访问最多只用到「英文包 + 当前语种包」。外置后由 <head> 引导脚本
+    #      按判定链 parser-blocking 取包，首帧即有译文；其余语种在语言菜单打开时预取。
+    #      单文件源仍内联（离线交付形态不变），此处只在多文件版产物里拆。
+    i18n_blocks = re.findall(
+        r'<script id="(i18n-[a-z-]+)" type="application/json">(.*?)</script>', text, re.S
+    )
+    if len(i18n_blocks) != 6:
+        print(f"FAIL: 语言包块数量 {len(i18n_blocks)} != 6（应含 en/fr/es/ru/ar + tut-en）")
+        return 1
+    for bid, payload in i18n_blocks:
+        pid = bid[len("i18n-") :]
+        try:
+            json.loads(payload)
+        except json.JSONDecodeError as exc:
+            print(f"FAIL: {bid} 不是合法 JSON：{exc}")
+            return 1
+        js = (
+            "/* 多文件版语言包（由 build_site.py 从单文件 #%s 拆分，勿手改） */\n"
+            "window.__I18NPACKS=window.__I18NPACKS||{};\n"
+            "window.__I18NPACKS[%s]=%s;\n" % (bid, json.dumps(pid), payload)
+        )
+        write_text_crlf(DATA / f"i18n.{pid}.js", js)
+        shell = shell.replace(
+            f'<script id="{bid}" type="application/json">{payload}</script>', "", 1
+        )
+
     # 2) 数据层：内联 JSON -> external classic script 按需加载
     start = shell.index("var DATA=null, MODS=null, ORDER=[], byId={}, modById={};")
     end = shell.index("var lowCache={};", start)
@@ -179,10 +208,24 @@ function loadScriptOnce(src,onOk,onErr){
   s.onload=onOk; s.onerror=onErr;
   document.head.appendChild(s);
 }
+/* R66：语言包按需加载入口。引擎（R52-I18N）只调用、不知道 URL；单文件版不注入本函数，
+   于是 setLang 退回同步语义、prefetch 自动空转，两版行为互不牵连。 */
+window.__i18nLoadPack=function(id,done){
+  function fin(){ if(done)done(); }
+  if(window.__I18NPACKS&&window.__I18NPACKS[id]){ fin(); return; }
+  loadScriptOnce('data/i18n.'+id+'.js',function(){
+    if(window.__i18n&&window.__i18n.attach)window.__i18n.attach(id);
+    fin();
+  },fin);
+};
 function ensureTut(){
   if(DATA) return true;
   if(_tutState===1) return false;
   _tutState=1;
+  /* 教程英文包同属外置资源：只有真正进入教程路由才取，落地页零请求 */
+  loadScriptOnce('data/i18n.tut-en.js',function(){
+    if(needsTut()) render();
+  },function(){});
   loadScriptOnce('data/tutorial.js',function(){
     DATA=window.__TUT__||null;
     if(!DATA){_tutState=0;return;}
@@ -320,6 +363,17 @@ function ensureDev(){
     #      多文件版的 index.html 就位于 site/ 根，改成同级 `anniversary.html`。
     shell = shell.replace('href="site/anniversary.html"', 'href="anniversary.html"', 1)
 
+    # 11.2) R66 i18n 引导：源文件 <head> 的 I18N-BOOT 注释对里已有完整判定链与写包逻辑，
+    #       多文件版只需在它之前把 __i18nLazy / __i18nBase 打开（单文件版不打开，词典内联）。
+    if "<!-- I18N-BOOT:BEGIN" not in shell:
+        print("FAIL: 源文件缺少 I18N-BOOT 引导块")
+        return 1
+    shell = shell.replace(
+        "<!-- I18N-BOOT:BEGIN",
+        '<script>window.__i18nLazy=1;window.__i18nBase=\'data/\';</script>\n<!-- I18N-BOOT:BEGIN',
+        1,
+    )
+
     write_text_crlf(SITE / "index.html", shell)
     (SITE / ".nojekyll").write_bytes(b"")
 
@@ -381,19 +435,38 @@ function ensureDev(){
         r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
         if r.returncode != 0:
             problems.append(f"node --check 失败：{js.name} {r.stderr[:200]}")
+    # R66 语言包外置自检
+    if 'id="i18n-' in shell:
+        problems.append("index.html 仍含内联语言包")
+    if "I18N-BOOT:BEGIN" not in shell or "__i18nLoadPack" not in shell:
+        problems.append("i18n 引导或按需加载入口缺失")
+    if "data-i18n-boot" not in css_text:
+        problems.append("assets/site.css 缺失 data-i18n-boot 首帧保护规则")
+    pack_files = []
+    for pid in ("en", "fr", "es", "ru", "ar", "tut-en"):
+        f = DATA / f"i18n.{pid}.js"
+        if not f.exists():
+            problems.append(f"缺语言包 data/i18n.{pid}.js")
+            continue
+        pack_files.append(f)
+        r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True)
+        if r.returncode != 0:
+            problems.append(f"node --check 失败：{f.name} {r.stderr[:200]}")
 
     sizes = {
         "index.html": (SITE / "index.html").stat().st_size,
         "assets/site.css": css_size,
         "data/tutorial.js": (DATA / "tutorial.js").stat().st_size,
         "data/dev-docs.js": (DATA / "dev-docs.js").stat().st_size,
+        "data/i18n.*.js": sum(f.stat().st_size for f in pack_files),
         "assets/shots/*.webp": sum(p.stat().st_size for p in SHOTS.glob("*.webp")),
         "assets/about-wx.jpg": (SITE / "assets" / "about-wx.jpg").stat().st_size,
     }
     print(json.dumps(sizes, ensure_ascii=False, indent=2))
-    print(f"截图 {len(list(SHOTS.glob('*.webp')))} 张，落地页首载 = index.html "
+    print(f"截图 {len(list(SHOTS.glob('*.webp')))} 张，落地页首载（zh）= index.html "
           f"{sizes['index.html']:,} B + assets/site.css {css_size:,} B = "
-          f"{sizes['index.html'] + css_size:,} B ({(sizes['index.html'] + css_size) / 1048576:.2f} MiB)")
+          f"{sizes['index.html'] + css_size:,} B ({(sizes['index.html'] + css_size) / 1048576:.2f} MiB)；"
+          f"非 zh 另按语种取 en + 当前语种语言包（见 data/i18n.*.js）")
     for p in problems:
         print("FAIL", p)
 
