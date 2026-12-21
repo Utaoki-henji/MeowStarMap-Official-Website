@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Canonical tutorial/dev-docs JSON pipeline for the single-file site."""
+"""Canonical tutorial / dev-docs / FAQ JSON pipeline for the single-file site."""
 
 from __future__ import annotations
 
@@ -9,16 +9,40 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 HTML_NAME = "Meow Star Map 官网.html"
 CONTENT_DIR = Path("content")
 TUTORIAL_FILE = CONTENT_DIR / "tutorial.json"
 DEV_DOCS_FILE = CONTENT_DIR / "dev-docs.json"
+FAQ_FILE = CONTENT_DIR / "faq.json"
 BLOCK_RE = re.compile(
-    r'(<script id="(?P<id>tut-data|dev-data)" type="application/json">)(?P<body>.*?)(</script>)',
+    r'(<script id="(?P<id>tut-data|dev-data|faq-data)" type="application/json">)(?P<body>.*?)(</script>)',
     re.S,
 )
+
+FAQ_ALLOWED_HOSTS = {
+    "github.com",
+    "plugin.qianqianlulu.cn",
+    "meow.qianqianlulu.cn",
+    "infinitynikki.nuanpaper.com",
+    "infinitynikki.infoldgames.com",
+    "steamcommunity.com",
+    "forum.gamer.com.tw",
+    "nga.178.com",
+    "shouyou.3dmgame.com",
+    "app.ali213.net",
+    "a.9game.cn",
+    "www.gamege.com",
+    "news.17173.com",
+    "m.dvg.cn",
+}
+FAQ_FORBIDDEN_WORDS = ("免费", "最强", "永久免费", "破解", "万能")
+FAQ_ID_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+FAQ_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+FAQ_URL_RE = re.compile(r'^https://[^\s"\'<>]+$')
+FAQ_UNSAFE_RE = re.compile(r"[<>]|</script|url\(http|\bT\('", re.I)
 
 
 def read_text(path: Path) -> str:
@@ -31,15 +55,17 @@ def write_text(path: Path, text: str) -> None:
         f.write(text)
 
 
-def extract_content(html: str) -> tuple[dict, dict]:
+def extract_content(html: str) -> tuple[dict, dict, dict]:
     matches = list(BLOCK_RE.finditer(html))
-    if len(matches) != 2 or sorted(m.group("id") for m in matches) != ["dev-data", "tut-data"]:
-        raise ValueError("expected exactly one tut-data and one dev-data block")
+    if len(matches) != 3 or sorted(m.group("id") for m in matches) != ["dev-data", "faq-data", "tut-data"]:
+        raise ValueError("expected exactly one tut-data, dev-data and faq-data block")
     blocks = {m.group("id"): m.group("body") for m in matches}
     tutorial = json.loads(blocks["tut-data"])
     dev_docs = json.loads(blocks["dev-data"])
+    faq = json.loads(blocks["faq-data"])
     validate_content(tutorial, dev_docs)
-    return tutorial, dev_docs
+    validate_faq(faq)
+    return tutorial, dev_docs, faq
 
 
 def validate_content(tutorial: dict, dev_docs: dict) -> None:
@@ -100,6 +126,137 @@ def validate_content(tutorial: dict, dev_docs: dict) -> None:
         raise ValueError("dev-docs category/group references must cover every document exactly once")
 
 
+def _faq_url_allowed(raw: object) -> bool:
+    if not isinstance(raw, str) or not FAQ_URL_RE.match(raw):
+        return False
+    try:
+        parsed = urlparse(raw)
+    except ValueError:
+        return False
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    if parsed.hostname not in FAQ_ALLOWED_HOSTS:
+        return False
+    if parsed.hostname == "github.com":
+        return parsed.path.startswith("/QianQianLuLu1/MeowStarMap")
+    return True
+
+
+def _faq_check_text(value: object, label: str, min_len: int = 1, max_len: int = 600) -> None:
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be a string")
+    text = value.strip()
+    if not (min_len <= len(text) <= max_len):
+        raise ValueError(f"{label} length {len(text)} outside {min_len}-{max_len}")
+    if FAQ_UNSAFE_RE.search(text):
+        raise ValueError(f"{label} contains unsafe characters")
+    for word in FAQ_FORBIDDEN_WORDS:
+        if word in text:
+            raise ValueError(f"{label} contains unsupported claim word: {word}")
+
+
+def validate_faq(faq: dict) -> None:
+    if not isinstance(faq, dict):
+        raise ValueError("faq root must be an object")
+    if not isinstance(faq.get("version"), str) or not faq["version"].strip():
+        raise ValueError("faq version must be a non-empty string")
+    if faq.get("lang") != "zh-CN":
+        raise ValueError("faq lang must be zh-CN")
+    if not isinstance(faq.get("updatedAt"), str) or not FAQ_DATE_RE.match(faq["updatedAt"]):
+        raise ValueError("faq updatedAt must be YYYY-MM-DD")
+
+    page = faq.get("page")
+    if not isinstance(page, dict):
+        raise ValueError("faq page must be an object")
+    _faq_check_text(page.get("kicker"), "page.kicker", 1, 200)
+    _faq_check_text(page.get("title"), "page.title", 1, 200)
+    _faq_check_text(page.get("lead"), "page.lead", 1, 400)
+    _faq_check_text(page.get("note"), "page.note", 1, 400)
+
+    site = faq.get("site")
+    if not isinstance(site, dict):
+        raise ValueError("faq site must be an object")
+    for key in (
+        "name", "tagline", "summary", "url", "faqUrl", "repoUrl", "releasesUrl",
+        "downloadUrl", "marketUrl", "version", "releasedAt", "os",
+    ):
+        if not isinstance(site.get(key), str) or not site[key].strip():
+            raise ValueError(f"site.{key} is missing")
+    for key in ("url", "faqUrl", "repoUrl", "releasesUrl", "downloadUrl", "marketUrl"):
+        if not _faq_url_allowed(site[key]):
+            raise ValueError(f"site.{key} is not an allowed https URL: {site[key]}")
+    if site["faqUrl"] != "https://meow.qianqianlulu.cn/faq.html":
+        raise ValueError("site.faqUrl must be https://meow.qianqianlulu.cn/faq.html")
+    if "3.0.0-beta" in site["downloadUrl"]:
+        raise ValueError("site.downloadUrl must not point to the removed beta installer")
+    if not FAQ_DATE_RE.match(site["releasedAt"]):
+        raise ValueError("site.releasedAt must be YYYY-MM-DD")
+    facts = site.get("facts")
+    if not isinstance(facts, list) or not (6 <= len(facts) <= 14):
+        raise ValueError("site.facts must contain 6-14 entries")
+    for i, fact in enumerate(facts):
+        _faq_check_text(fact, f"site.facts[{i}]", 8, 240)
+
+    groups = faq.get("groups")
+    if not isinstance(groups, list) or not (6 <= len(groups) <= 10):
+        raise ValueError("faq groups must contain 6-10 entries")
+    group_ids: set[str] = set()
+    item_ids: set[str] = set()
+    questions: set[str] = set()
+    total = 0
+    for gi, group in enumerate(groups):
+        if not isinstance(group, dict):
+            raise ValueError(f"groups[{gi}] must be an object")
+        gid = group.get("id")
+        if not isinstance(gid, str) or not FAQ_ID_RE.match(gid):
+            raise ValueError(f"groups[{gi}].id is invalid: {gid}")
+        if gid in group_ids:
+            raise ValueError(f"duplicate group id: {gid}")
+        group_ids.add(gid)
+        _faq_check_text(group.get("name"), f"{gid}.name", 2, 40)
+        _faq_check_text(group.get("desc"), f"{gid}.desc", 4, 160)
+        items = group.get("items")
+        if not isinstance(items, list) or len(items) < 3:
+            raise ValueError(f"{gid}.items must contain at least 3 entries")
+        for ii, item in enumerate(items):
+            label = f"{gid}.items[{ii}]"
+            if not isinstance(item, dict):
+                raise ValueError(f"{label} must be an object")
+            total += 1
+            iid = item.get("id")
+            if not isinstance(iid, str) or not FAQ_ID_RE.match(iid):
+                raise ValueError(f"{label}.id is invalid: {iid}")
+            if iid in item_ids:
+                raise ValueError(f"duplicate item id: {iid}")
+            item_ids.add(iid)
+            q = item.get("q")
+            if not isinstance(q, str) or not re.search(r"[？?]$", q.strip()):
+                raise ValueError(f"{iid}.q must end with a question mark")
+            _faq_check_text(q, f"{iid}.q", 8, 80)
+            if q in questions:
+                raise ValueError(f"duplicate question: {iid}")
+            questions.add(q)
+            _faq_check_text(item.get("a"), f"{iid}.a", 40, 600)
+            keywords = item.get("keywords")
+            if not isinstance(keywords, list) or not (1 <= len(keywords) <= 8):
+                raise ValueError(f"{iid}.keywords must contain 1-8 entries")
+            if len(set(keywords)) != len(keywords):
+                raise ValueError(f"{iid}.keywords contains duplicates")
+            for ki, kw in enumerate(keywords):
+                _faq_check_text(kw, f"{iid}.keywords[{ki}]", 2, 24)
+            sources = item.get("sources")
+            if not isinstance(sources, list) or len(sources) < 1:
+                raise ValueError(f"{iid}.sources must contain at least 1 entry")
+            for si, src in enumerate(sources):
+                if not isinstance(src, dict):
+                    raise ValueError(f"{iid}.sources[{si}] must be an object")
+                _faq_check_text(src.get("label"), f"{iid}.sources[{si}].label", 2, 80)
+                if not _faq_url_allowed(src.get("url")):
+                    raise ValueError(f"{iid}.sources[{si}].url is not allowed: {src.get('url')}")
+    if not (36 <= total <= 44):
+        raise ValueError(f"faq must contain 36-44 items, got {total}")
+
+
 def serialize_block(data: dict, *, compact: bool = True) -> str:
     separators = (",", ":") if compact else None
     payload = json.dumps(data, ensure_ascii=False, separators=separators)
@@ -111,18 +268,20 @@ def data_envelope_hash(html: str) -> str:
     return hashlib.sha256(envelope.encode("utf-8")).hexdigest()
 
 
-def inject_content(html: str, tutorial: dict, dev_docs: dict) -> str:
+def inject_content(html: str, tutorial: dict, dev_docs: dict, faq: dict) -> str:
     validate_content(tutorial, dev_docs)
+    validate_faq(faq)
     before = data_envelope_hash(html)
     payloads = {
         "tut-data": serialize_block(tutorial, compact=True),
         "dev-data": serialize_block(dev_docs, compact=False),
+        "faq-data": serialize_block(faq, compact=True),
     }
     injected = BLOCK_RE.sub(lambda m: m.group(1) + payloads[m.group("id")] + m.group(4), html)
     if data_envelope_hash(injected) != before:
-        raise ValueError("content injection changed text outside the two data blocks")
-    round_trip, dev_round_trip = extract_content(injected)
-    if round_trip != tutorial or dev_round_trip != dev_docs:
+        raise ValueError("content injection changed text outside the data blocks")
+    round_trip, dev_round_trip, faq_round_trip = extract_content(injected)
+    if round_trip != tutorial or dev_round_trip != dev_docs or faq_round_trip != faq:
         raise ValueError("content injection failed round-trip validation")
     return injected
 
@@ -134,15 +293,18 @@ def load_json(path: Path) -> dict:
 
 def cmd_extract(root: Path) -> int:
     html_path = root / HTML_NAME
-    targets = [root / TUTORIAL_FILE, root / DEV_DOCS_FILE]
+    targets = [root / TUTORIAL_FILE, root / DEV_DOCS_FILE, root / FAQ_FILE]
     if any(path.exists() for path in targets):
         print("FAIL canonical content already exists; refusing to overwrite")
         return 1
-    tutorial, dev_docs = extract_content(read_text(html_path))
-    for path, data in zip(targets, (tutorial, dev_docs)):
+    tutorial, dev_docs, faq = extract_content(read_text(html_path))
+    for path, data in zip(targets, (tutorial, dev_docs, faq)):
         path.parent.mkdir(parents=True, exist_ok=True)
         write_text(path, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
-    print(f"extracted {len(tutorial['modules'])} modules / {len(tutorial['pages'])} pages / {len(dev_docs['docs'])} docs")
+    print(
+        f"extracted {len(tutorial['modules'])} modules / {len(tutorial['pages'])} pages / "
+        f"{len(dev_docs['docs'])} docs / {sum(len(g['items']) for g in faq['groups'])} faq items"
+    )
     return 0
 
 
@@ -150,17 +312,21 @@ def cmd_check(root: Path) -> int:
     html_path = root / HTML_NAME
     tutorial_path = root / TUTORIAL_FILE
     dev_docs_path = root / DEV_DOCS_FILE
-    if not tutorial_path.exists() or not dev_docs_path.exists():
+    faq_path = root / FAQ_FILE
+    if not tutorial_path.exists() or not dev_docs_path.exists() or not faq_path.exists():
         print("FAIL canonical content is missing; run --extract first")
         return 1
-    embedded_tutorial, embedded_dev = extract_content(read_text(html_path))
+    embedded_tutorial, embedded_dev, embedded_faq = extract_content(read_text(html_path))
     tutorial = load_json(tutorial_path)
     dev_docs = load_json(dev_docs_path)
+    faq = load_json(faq_path)
     validate_content(tutorial, dev_docs)
-    if tutorial != embedded_tutorial or dev_docs != embedded_dev:
+    validate_faq(faq)
+    if tutorial != embedded_tutorial or dev_docs != embedded_dev or faq != embedded_faq:
         print("FAIL canonical content differs from embedded data blocks")
         return 1
-    print("OK canonical content matches embedded data blocks")
+    total = sum(len(g["items"]) for g in faq["groups"])
+    print(f"OK canonical content matches embedded data blocks (faq groups={len(faq['groups'])}, items={total})")
     return 0
 
 
@@ -168,15 +334,16 @@ def cmd_write(root: Path) -> int:
     html_path = root / HTML_NAME
     tutorial = load_json(root / TUTORIAL_FILE)
     dev_docs = load_json(root / DEV_DOCS_FILE)
+    faq = load_json(root / FAQ_FILE)
     html = read_text(html_path)
-    injected = inject_content(html, tutorial, dev_docs)
+    injected = inject_content(html, tutorial, dev_docs, faq)
     write_text(html_path, injected)
     print(f"wrote {HTML_NAME} (bytes={len(injected.encode('utf-8'))})")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Sync canonical tutorial/dev-docs JSON into the single-file site")
+    parser = argparse.ArgumentParser(description="Sync canonical tutorial/dev-docs/FAQ JSON into the single-file site")
     parser.add_argument("--root", type=Path, default=ROOT)
     commands = parser.add_mutually_exclusive_group(required=True)
     commands.add_argument("--extract", dest="command", action="store_const", const="extract")

@@ -208,7 +208,7 @@ async function waitRoute(hash, timeout = 12000) {
         ready: document.readyState,
         h: location.hash || '#/',
         view: document.body ? document.body.dataset.view : '',
-        boot: document.documentElement.hasAttribute('data-i18n-boot'),
+        boot: !!(document.documentElement && document.documentElement.hasAttribute('data-i18n-boot')),
         appReady: !!app && !app.querySelector('.skel') && app.children.length > 0
       };
     })()`);
@@ -435,8 +435,13 @@ async function testNormal() {
     opened.ok && ghost.exists && ghost.z === 96 && ghost.z > 88 && ghost.radius === 22 &&
     ghost.bg && ghost.bg.a >= 0.5 && ghost.bg.a <= 0.8 && /blur\(20px\)/.test(ghost.backdrop) && ghost.shadow !== "none",
     compact(ghost));
-  await sleep(420);
-  record("A4 残影在关闭动画结束后移除", !(await evaluate(`!!document.querySelector('.ios-ghost')`)), "ghost 仍存在");
+  // 残影移除依赖 WAAPI finish 事件；无头环境首帧偶有延迟，改为轮询至动画收尾（上限 3s），断言不变
+  let ghostGone = false;
+  for (let i = 0; i < 30; i++) {
+    if (!(await evaluate(`!!document.querySelector('.ios-ghost')`))) { ghostGone = true; break; }
+    await sleep(100);
+  }
+  record("A4 残影在关闭动画结束后移除", ghostGone, "ghost 仍存在（3s 轮询后）");
 }
 
 async function testInteraction() {

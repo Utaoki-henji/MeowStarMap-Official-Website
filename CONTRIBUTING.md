@@ -5,7 +5,7 @@
 ## 编辑方式
 
 - 定位编辑目标用 **grep 锚点**（如 `grep -n "R37:BEGIN"`），不要依赖绝对行号——行号随每轮增量漂移；grep 巨型数据行时截断输出（如 `cut -c`）。
-- 巨型数据行（`#tut-data`、`#dev-data`、`#i18n-*`）由脚本生成：改 `content/*.json` 或 `locales/*.json` 后重新注入，不直接编辑数据块。
+- 巨型数据行（`#tut-data`、`#dev-data`、`#faq-data`、`#i18n-*`）由脚本生成：改 `content/*.json` 或 `locales/*.json` 后重新注入，不直接编辑数据块。FAQ 问答与依据链接编辑 `content/faq.json`。
 - 新增中文文案后，如涉及字体子集，按 `perf/tools/` 内工具重新子集化 Noto Sans SC；西文/西里尔/阿拉伯文超出 Inter 子集时回落系统字体。
 - HTML 注释内不要出现连续双连字符（`--`），避免 W3C 解析问题。
 
@@ -31,10 +31,12 @@ python perf/tools/build_site.py               # 由单文件生成 site/
 
 ## 回归校验
 
-`perf/` 与 `tests/` 内提供零 npm 依赖的回归脚本（需 Node.js ≥ 22 与本机 Chrome/Chromium/Edge，可用 `CHROME` 指定路径）：
+`perf/` 与 `tests/` 内提供零 npm 依赖的回归脚本（需 Node.js ≥ 22；浏览器回归另需本机 Chrome/Chromium/Edge，可用 `CHROME` 指定路径）：
 
 ```bash
-node tests/persistent_nav_check.mjs --target site   # 全站常驻顶部任务栏
+node --test tests/robots_sitemap_check.mjs         # AI 爬虫抓取策略 / sitemap
+node --test tests/ai_faq_check.mjs                  # AI 定位产物与长尾 FAQ 一致性
+node tests/persistent_nav_check.mjs --target site   # 全站常驻顶部任务栏（含 #/faq）
 node tests/mermaid_render_check.mjs --target site   # 开发者文档 Mermaid 渲染
 node perf/tools/test_i18n.mjs                       # 六语全场景（单文件 + 多文件）
 ```

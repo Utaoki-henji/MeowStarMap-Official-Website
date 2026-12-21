@@ -5,6 +5,12 @@
 ## [Unreleased]
 
 ### Added
+- R71：新增 `content/faq.json`（8 组 41 条《无限暖暖》× 喵星图长尾问答，逐条附关键词与可访问依据链接）与 `#/faq` 站内视图（目录锚点、依据链接、移动端适配），同步页脚「常见问题」与「开始使用」页入口；六语新增 3 个 MKT 键（`title.faq` / `foot.faq` / `pg.st.faqMore`），键表 372 → 375（MKT 281 → 284），`ui.en.json` 387 键。
+- R71：`build_site.py` 新增生成 `site/faq.html`（静态正文 + `FAQPage` / `BreadcrumbList` / `SoftwareApplication` 结构化数据、canonical / og）与 `site/llms.txt`（站点定位摘要、关键事实、功能边界、页面与依据索引）；`site/index.html` 注入 canonical、`llms.txt` alternate 与 `<noscript>` 定位摘要；sitemap 增加 FAQ 页、robots 注释指引 `llms.txt` / `faq.html`。
+- R71：首页与 `faq.html` 的 JSON-LD 改为 `@graph`（`WebSite` + `Organization` + `SoftwareApplication`，补 `softwareVersion` 3.0.0、`datePublished` 2026-12-19、本地直链 `downloadUrl`、`license`、`releaseNotes`、`featureList`）；`<head>` 补 `robots`、`og:*`、`twitter:*` 与 `application-name`。
+- R71：新增 `tests/ai_faq_check.mjs`（13 项零依赖 `node --test`），覆盖正常路径、重建一致性与边界拒绝三类场景；`tests/persistent_nav_check.mjs` 增加 `#/faq` 路由、目录锚点与 390px 无溢出断言。
+- R70：`site/robots.txt` 显式放行搜索引擎与主流 AI 爬虫：保留 `User-agent: * / Allow: /`，新增 GPTBot、OAI-SearchBot、ChatGPT-User、ClaudeBot、Claude-User、Claude-SearchBot、anthropic-ai、PerplexityBot、Perplexity-User、Google-Extended、Applebot-Extended、CCBot、Amazonbot、Bytespider、meta-externalagent、FacebookBot、cohere-ai、YouBot、MistralAI-User、DuckAssistBot、Diffbot 的 `Allow: /` 组；`site/sitemap.xml` 为首页与两周年页补齐 `changefreq` / `priority`。
+- R70：新增 `tests/robots_sitemap_check.mjs`（零依赖 `node --test`），覆盖 robots / sitemap 正常路径、`build_site.py` 生成器一致性与非法输入拒绝三类场景。
 - R69：顶栏「视觉风格」弹窗接入全局 iOS 毛玻璃层：复用 `#lg-refract` 轻折射与 `blur(20px) saturate(180%)`、半透明亮/暗材质、22px 圆角裁切、内高光 + `--sh-3` 浮层阴影及顶缘柔光带；层级定为 `88`（高于任务栏 `80`、低于模态 `90` 与残影壳 `96`），亮色 landing 的 `energy` / `deep` 改暗玻璃并保留原有文字与悬停适配；极简全白、减少透明度、缺少 `backdrop-filter` 与打印继续走实底/隐藏回退。
 - R69：新增 `tests/look_menu_glass_check.mjs`（零依赖 CDP），覆盖正常视觉与几何、交互/状态切换、边界与降级三类场景，支持 `--target site|single`。
 - R68：开发者工作台接入 Mermaid 11.12.2 流程图渲染：3 张 `figure.d-mermaid`（doc004 / doc005 / doc006）由源码块升级为可缩放、拖动、自适应明暗主题的 SVG 图，支持查看源码；渲染或加载失败时给出明确提示并逐字保留原始源码。单文件内嵌运行时，多文件版由 `build_site.py` 抽出为 `site/assets/mermaid.min.js` 按需加载。
@@ -20,6 +26,11 @@
 - 新增 R64-SPATIAL 动效层与 R64-SPATIAL-UI 引擎：顶栏视觉风格、语言、下载、QQ / 微信、窄屏配色浮层与移动端抽屉统一改为「触发元素矩形 → 目标完整尺寸」的锚点缩放，关闭反向缩回原触发元素；页面跳转以被点击的导航链接 / 卡片为缩放原点，浏览器前进后退按历史方向边缘滑入。
 
 ### Changed
+- R71：`build_content.py` 扩展为三个数据块（`tut-data` / `dev-data` / `faq-data`），新增 FAQ 结构与依据白名单校验；单文件、多文件产物同步重建。
+- R71：基线更新至 R71（2026-12-21）：单文件版 26,110,422 B（24.90 MiB）；多文件版首屏阻塞 `site/index.html` 501,570 B + `site/assets/site.css` 919,121 B = 1,420,691 B（1.35 MiB）；`site/faq.html` 72,868 B、`site/llms.txt` 11,198 B。
+- R71：浏览器回归时序稳定性：`tests/look_menu_glass_check.mjs` 关闭残影移除由固定等待改为上限 3s 轮询、`waitRoute` 兼容加载瞬间 `documentElement` 为空，断言不变。
+- R70：`build_site.py` 第 12 步改为生成 AI 友好的 robots / sitemap 并增加自检；重建 `site/robots.txt`、`site/sitemap.xml`（`lastmod` 2026-12-21）。
+- R70：加固 `tests/persistent_nav_check.mjs` 移动端抽屉用例：固定等待改为轮询至抽屉动画稳定（上限 3s），消除 390px 抽屉尾帧导致的时序抖动，断言条件不变。
 - 基线更新至 R69（2026-12-17）：单文件版 26,062,782 B（24.85 MiB）；多文件版首屏阻塞 `site/index.html` 454,998 B + `site/assets/site.css` 917,382 B = 1,372,380 B（1.31 MiB）。
 - 基线更新至 R68（2026-12-16）：单文件版 26,060,266 B（24.85 MiB，含内嵌 Mermaid 运行时）；多文件版首屏阻塞 `site/index.html` 454,998 B + `site/assets/site.css` 914,866 B = 1,369,864 B（1.31 MiB）；`assets/mermaid.min.js` 2,757,867 B 按需加载。
 - R68：i18n 键表 361 → 372 键（MKT 281 / BI 91），新增 11 条 `dev.mmd.*` 中英文案；`ui.en.json` 373 → 384 键（含 12 条 TN 复数键）。
@@ -37,6 +48,10 @@
 - 路由切换期间临时关闭 `html` 平滑滚动，并用文档坐标 + `offsetTop/Left` 链计算锚点原点，消除回顶滚动造成的位置漂移。
 - R66：多文件版首屏阻塞更新为 `site/index.html` 426,761 B + `site/assets/site.css` 907,721 B = 1,334,482 B（1.27 MiB）；单文件版 23,260,283 B（22.18 MiB）；当前 R68 口径见上。
 
+### Fixed
+- R71：修复首页资源下载面板与下载页的本地直链 `MeowStarMap-Installer-3.0.0-beta.exe`（线上 404）→ `MeowStarMap-Installer-3.0.0.exe`（实测 200）。
+- R71：修复 `#/faq` 目录锚点与内嵌脚本 `#faq-data` 的 id 冲突（分组/条目锚点改为 `faq-g-*` / `faq-q-*`）。
+
 ### Removed
 - 文档治理：物理删除过时归档与临时计划 `locales/INVENTORY.md`（R66 资源清单/变更说明，已被 README、CHANGELOG 与 `locales/README.md` 覆盖）及 `docs/plans/R67-persistent-nav.md`、`docs/plans/R68-mermaid-render.md`，移除 `docs/` 目录与所有引用。
 - 删除失效键 `nav.dlBtn`（源码无消费者，六包同步移除），键表 362 → 361。
@@ -48,6 +63,7 @@
 - 移除 `tests/` 探针、基线、截图归档，`perf/reports/`，以及 `perf/tools/` 下的对比/冒烟/实测脚本，删除 `AGENTS.md`，并清理 README / CONTRIBUTING / Issue 与 PR 模板中的探针与流程约束说明（R67/R68 已重新建立 `tests/` 浏览器回归目录）。
 
 ### Documentation
+- R71：更新 README、CONTRIBUTING、site/README 与 `docs/plans/R71-ai-geo-faq.md`，补 FAQ 数据源、AI 定位产物、工具链/测试清单与新基线体积。
 - 文档审查更新：README、CONTRIBUTING、SECURITY、site/README、locales/README 与 Issue/PR 模板对齐 R68 基线、最新体积、构建/回归工具链、`localStorage` 键（补 `nikki_flow`）、两态外观口径、多文件产物结构与 Mermaid 第三方资产许可；键数更新为 zh 372 / en 384。
 - 新增 `CHANGELOG.md`，建立 R59 基线入口。
 - 校正 Markdown 中的 Python 3.12/3.13 直跑限制、R 编号、源码锚点、CSS 外置与体积口径。

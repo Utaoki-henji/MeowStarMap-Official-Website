@@ -275,6 +275,7 @@ const ROUTES = [
   ["#/privacy", "privacy"],
   ["#/download", "download"],
   ["#/download/start", "download"],
+  ["#/faq", null],
   ["#/identity", null],
   ["#/dev", null],
   ["#/dev/d-start", null],
@@ -380,7 +381,7 @@ async function testDirectAccess() {
       })();
     })();`,
   });
-  const direct = ["#/identity", "#/dev", "#/features", "#/download/start"];
+  const direct = ["#/identity", "#/dev", "#/features", "#/download/start", "#/faq"];
   for (const hash of direct) {
     await send("Page.navigate", { url: BASE_URL + "?navdirect=" + encodeURIComponent(hash) + hash });
     await waitRoute(hash);
@@ -396,6 +397,50 @@ async function testDirectAccess() {
     record(`C/直达 ${hash} 稳定后可交互`, errs.length === 0, errs.join("; "));
   }
   await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: added.result.identifier });
+}
+
+/* ── C2. R71：/faq 路由渲染、目录锚点、页脚入口与移动端不溢出 ── */
+async function testFaqRoute() {
+  await viewport(1440, 900);
+  await goto("#/faq");
+  const info = JSON.parse(await evaluate(`(() => {
+    const items = document.querySelectorAll('.pg-faq-item');
+    const toc = document.querySelectorAll('.pg-faq-toc a');
+    const src = document.querySelectorAll('.pg-faq-src a');
+    const title = document.title;
+    const foot = !!document.querySelector('.lp-foot a[href="#/faq"]');
+    const first = toc[0];
+    if (first) first.click();
+    return JSON.stringify({
+      view: document.body.dataset.view,
+      items: items.length,
+      toc: toc.length,
+      src: src.length,
+      title,
+      foot,
+      href: location.hash,
+      anchor: !!document.getElementById('faq-g-basics'),
+      errors: (window.__pageErrors || []).slice()
+    });
+  })()`));
+  record("C2/#/faq 渲染 41 条问答、8 组目录与依据链接且页脚可达",
+    info.view === "landing" && info.items === 41 && info.toc === 8 && info.src >= 41 && info.foot && /常见问题/.test(info.title) && info.errors.length === 0,
+    JSON.stringify(info));
+  await sleep(350);
+  const anchorState = JSON.parse(await evaluate(`JSON.stringify({ hash: location.hash, item: !!document.getElementById('faq-g-basics'), script: !!document.querySelector('script#faq-data'), errors: (window.__pageErrors || []).slice() })`));
+  record("C2/目录点击跳转 #/faq@faq-g-basics（不与脚本 #faq-data 冲突）且无报错",
+    anchorState.hash === "#/faq@faq-g-basics" && anchorState.item && anchorState.script && anchorState.errors.length === 0,
+    JSON.stringify(anchorState));
+
+  await viewport(390, 844);
+  await goto("#/faq");
+  const mobile = JSON.parse(await evaluate(`(() => {
+    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    return JSON.stringify({ overflow, items: document.querySelectorAll('.pg-faq-item').length, errors: (window.__pageErrors || []).slice() });
+  })()`));
+  record("C2/390px #/faq 无横向溢出且问答完整",
+    mobile.overflow <= 1 && mobile.items === 41 && mobile.errors.length === 0,
+    JSON.stringify(mobile));
 }
 
 /* ── D. 交互与移动端兼容 ── */
@@ -496,15 +541,16 @@ async function testMobile() {
 
   const drawer = JSON.parse(await evaluate(`(async () => {
     document.getElementById('burger').click();
-    await new Promise((r) => setTimeout(r, 420));
+    const sb = document.getElementById('sidebar');
+    for (let i = 0; i < 60 && sb.getBoundingClientRect().left < -1; i++) await new Promise((r) => setTimeout(r, 50));
     const opened = document.body.classList.contains('sb-open');
-    const sb = document.getElementById('sidebar').getBoundingClientRect();
-    return JSON.stringify({ opened, sidebarOn: sb.left >= -1 });
+    const rect = sb.getBoundingClientRect();
+    return JSON.stringify({ opened, sidebarOn: rect.left >= -1 });
   })()`));
   record("D/390px dev 页汉堡钮可打开侧栏抽屉", drawer.opened && drawer.sidebarOn, JSON.stringify(drawer));
   const closed = await evaluate(`(async () => {
     document.getElementById('mask').click();
-    await new Promise((r) => setTimeout(r, 600));
+    for (let i = 0; i < 60 && document.body.classList.contains('sb-open'); i++) await new Promise((r) => setTimeout(r, 50));
     return !document.body.classList.contains('sb-open');
   })()`);
   record("D/390px dev 页遮罩可关闭侧栏抽屉", closed === true, `closed=${closed}`);
@@ -536,6 +582,7 @@ async function main() {
     await testRouteConsistency();
     await testSwitchTrace();
     await testDirectAccess();
+    await testFaqRoute();
     await testInteractionsDesktop();
     await testMobile();
   } catch (e) {
