@@ -285,7 +285,7 @@ footer p{{margin:4px 0}}
 {"".join(sections)}
 <footer>
 <p>本页由官网 canonical 数据文件 content/faq.json 生成，更新于 {e(faq["updatedAt"])}（生成日期 {today}），共 {len(faq["groups"])} 组 {total} 条问答。</p>
-<p><a href="./">官网首页</a> · <a href="{e(site["downloadUrl"])}">下载 3.0.0 安装包</a> · <a href="{e(site["repoUrl"])}">GitHub 仓库</a> · <a href="{e(site["releasesUrl"])}">Releases</a> · <a href="{e(site["marketUrl"])}">插件市场</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">sitemap</a></p>
+<p><a href="./">官网首页</a> · <a href="{e(site["downloadUrl"])}">下载 3.0.0 安装包</a> · <a href="{e(site["repoUrl"])}">GitHub 仓库</a> · <a href="{e(site["releasesUrl"])}">Releases</a> · <a href="{e(site["marketUrl"])}">插件市场</a> · <a href="https://nikkicube.pages.dev/" target="_blank" rel="noopener noreferrer">暖立方</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">sitemap</a></p>
 <p>Meow Star Map · 开发者：纤璐不会玩摄影</p>
 </footer>
 </main>
@@ -713,6 +713,7 @@ function ensureDev(){
         '<li><a href="llms.txt">llms.txt：站点定位摘要</a></li>'
         f'<li><a href="{faq["site"]["repoUrl"]}">GitHub 仓库</a></li>'
         f'<li><a href="{faq["site"]["downloadUrl"]}">下载 3.0.0 安装包</a></li>'
+        '<li>友链：<a href="https://nikkicube.pages.dev/" target="_blank" rel="noopener noreferrer">暖立方</a>（无限暖暖网页工具集）</li>'
         '</ul>\n</div>\n</noscript>'
     )
     shell = shell.replace(body_tag, body_tag + brief, 1)
