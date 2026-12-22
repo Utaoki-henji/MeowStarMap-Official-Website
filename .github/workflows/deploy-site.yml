@@ -27,16 +27,34 @@ jobs:
       FTP_USER: ${{ secrets.FTP_USER }}
       FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-
       - name: 校验部署配置
+        id: config
+        shell: bash
         run: |
-          : "${FTP_HOST:?缺少 secrets.FTP_HOST}"
-          : "${FTP_USER:?缺少 secrets.FTP_USER}"
-          : "${FTP_PASSWORD:?缺少 secrets.FTP_PASSWORD}"
+          set -euo pipefail
+          missing=()
+          [ -n "${FTP_HOST:-}" ] || missing+=("FTP_HOST")
+          [ -n "${FTP_USER:-}" ] || missing+=("FTP_USER")
+          [ -n "${FTP_PASSWORD:-}" ] || missing+=("FTP_PASSWORD")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::warning title=部署已跳过::缺少必需的 Actions Secrets：${missing[*]}；请按 README「部署」章节配置后重新运行。"
+            {
+              echo "### 部署已跳过（缺少部署密钥）"
+              echo ""
+              echo "- 缺少的 Secrets：${missing[*]}"
+              echo "- 请在仓库 Settings → Secrets and variables → Actions（或 \`production\` Environment）配置后重新运行本工作流。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           echo "FTP_PORT=${FTP_PORT:-21}" >> "$GITHUB_ENV"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.configured == 'true'
 
       - name: 安装 lftp
+        if: steps.config.outputs.configured == 'true'
         run: |
           command -v lftp >/dev/null 2>&1 || {
             sudo apt-get update
@@ -44,6 +62,7 @@ jobs:
           }
 
       - name: 同步 site/ 到服务器
+        if: steps.config.outputs.configured == 'true'
         # Pure-FTPd 用自签名证书，关闭证书校验但仍走显式 TLS，避免密码明文传输。
         # --ignore-time：checkout 的 mtime 永远晚于服务器，按大小比较避免每次全量重传。
         # 站点根目录不执行 --delete：宝塔的 .user.ini、证书签发的 .well-known、

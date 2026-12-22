@@ -36,15 +36,16 @@ python perf/tools/build_site.py
 
 ## 键的两个归属（重要）
 
-键表共 **361 键**，按前缀分两层：
+键表共 **372 键**（`ui.zh.json`），按前缀分两层：
 
 | 层 | 前缀 | 键数 | 要求 |
 |---|---|---|---|
 | **MKT**（营销侧，6 语必填） | `about` `adv` `dl` `dt` `feat` `foot` `hero` `lang` `look` `nav` `palette` `pg` `stats` `theme` `title` `toast` | 281 | `ui.{en,fr,es,ru,ar}.json` 五个文件**键集合必须一致**；缺一即 `--check` 判 FAIL |
-| **BI**（工作区侧，只做中英） | `dev` `doc` `gate` `notice` `search` `top` `tut` | 80 | 这 7 个前缀的键**不允许**出现在 `ui.{fr,es,ru,ar}.json`，出现即判 FAIL，避免出现「半译」状态 |
+| **BI**（工作区侧，只做中英） | `dev` `doc` `gate` `notice` `search` `top` `tut` | 91 | 这 7 个前缀的键**不允许**出现在 `ui.{fr,es,ru,ar}.json`，出现即判 FAIL，避免出现「半译」状态 |
 
 > 注：`cta.*` 不在当前键表中，相关文案归入 `pg.*` / `dt.*`；
 > `title.*` 是 MKT 前缀，容易被误当成 BI，请勿混淆。
+> R68 新增 11 条 `dev.mmd.*` 界面文案（Mermaid 工具栏/错误态），只留在 `dev` 前缀的 BI 层并补入 `ui.en.json`；en 包合计 384 键（372 + 12 条复数键）。
 
 ### 复数键（唯一允许的派生键）
 
@@ -105,7 +106,7 @@ python perf/tools/build_site.py
   不会露出键名。语言菜单打开时 `prefetch()` 预取其余语种。
 - `t()` / `TN()` / `window.__i18n.*` 的既有调用方式与同步语义不变；单文件版不注入 `__i18nLoadPack`，
   懒加载自动空转。
-- 完整清单与体积/测试数据见 [INVENTORY.md](INVENTORY.md)。
+- 首屏按语种按需加载，避免中文首访额外下载语言包；体积与部署说明见根目录 [README.md](../README.md) 与 [site/README.md](../site/README.md)。
 
 ## 已知限制（有意取舍）
 

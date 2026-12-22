@@ -22,8 +22,9 @@
 
 import { spawn } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
@@ -52,7 +53,7 @@ function record(name, ok, detail) {
 /* ── CDP 最小客户端 ── */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PORT = 9400 + Math.floor(Math.random() * 200);
-const profile = `/tmp/msm-i18n-test-${process.pid}`;
+const profile = join(tmpdir(), `msm-i18n-test-${process.pid}`);
 let chrome, ws, seq = 0;
 const pending = new Map();
 
@@ -65,8 +66,14 @@ async function launch() {
     { stdio: ["ignore", "pipe", "pipe"] },
   );
   chrome.stderr.on("data", () => {});
+  let ready = false;
   for (let i = 0; i < 120; i++) {
-    try { await fetch(`http://127.0.0.1:${PORT}/json/version`); break; } catch { await sleep(120); }
+    try { await fetch(`http://127.0.0.1:${PORT}/json/version`); ready = true; break; } catch { await sleep(120); }
+  }
+  if (!ready) {
+    // 启动失败时子进程会拖住事件循环，先回收再报错
+    try { chrome.kill("SIGKILL"); } catch {}
+    throw new Error(`Chrome CDP 未就绪（端口 ${PORT}）`);
   }
   const tgt = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json();
   ws = new WebSocket(tgt.webSocketDebuggerUrl);
