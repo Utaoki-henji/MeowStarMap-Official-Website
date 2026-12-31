@@ -106,7 +106,7 @@ jobs:
           while IFS= read -r rel; do
             [ -n "$rel" ] || continue
             dir=$(dirname "$rel")
-            if [ "$dir" = "." ]; then dirs["/"]=1; else dirs["/$dir"]=1; fi
+            if [ "$dir" != "." ]; then dirs["/$dir"]=1; fi
           done < "$changed"
 
           {
@@ -122,11 +122,14 @@ jobs:
           set mirror:parallel-transfer-count 1
           set xfer:use-temp-file on
           set xfer:temp-file-name .lftp-upload-*
-          set cmd:fail-exit yes
+          set cmd:fail-exit no
           EOF
             for d in "${!dirs[@]}"; do
               printf 'mkdir -p "%s"\n' "$d"
             done | sort
+            cat <<'EOF'
+          set cmd:fail-exit yes
+          EOF
             while IFS= read -r rel; do
               [ -n "$rel" ] || continue
               dir=$(dirname "$rel")
