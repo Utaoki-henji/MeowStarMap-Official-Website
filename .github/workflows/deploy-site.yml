@@ -13,6 +13,10 @@ on:
         description: '只上传相对此提交变化的 site/ 文件（留空则全量）'
         required: false
         default: ''
+      files:
+        description: '可选：只上传指定 site/ 相对路径（逗号分隔，优先级高于 base）'
+        required: false
+        default: ''
 
 concurrency:
   group: deploy-site
@@ -78,6 +82,7 @@ jobs:
         # 仓库管理的 assets/、data/ 额外做一次同步清理，移除历史多余文件。
         env:
           DEPLOY_BASE: ${{ inputs.base || github.event.before }}
+          DEPLOY_FILES: ${{ inputs.files }}
         run: |
           set -euo pipefail
           head_sha=$(git rev-parse HEAD)
@@ -88,7 +93,11 @@ jobs:
           : > "$changed"
           : > "$deleted"
           mode="增量"
-          if [ -n "$base_sha" ] && [ "$base_sha" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+          if [ -n "${DEPLOY_FILES:-}" ]; then
+            printf '%s\n' "$DEPLOY_FILES" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d; s#^/##; s#^site/##' | sort -u > "$changed"
+            : > "$deleted"
+            mode="指定文件"
+          elif [ -n "$base_sha" ] && [ "$base_sha" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
             git diff --name-only --diff-filter=ACMR "$base_sha" "$head_sha" -- site/ | sed 's#^site/##' | sort -u > "$changed"
             git diff --name-only --diff-filter=D "$base_sha" "$head_sha" -- site/ | sed 's#^site/##' | sort -u > "$deleted"
           else
@@ -132,9 +141,11 @@ jobs:
               done < "$deleted"
               echo 'set cmd:fail-exit yes'
             fi
-            printf 'mirror -R --ignore-time --ignore-size --verbose "%s/" /\n' "$stage"
-            echo 'mirror -R --delete --ignore-time --verbose site/assets/ /assets/'
-            echo 'mirror -R --delete --ignore-time --verbose site/data/ /data/'
+            printf 'mirror -R --transfer-all --verbose "%s/" /\n' "$stage"
+            if [ "$mode" != "指定文件" ]; then
+              echo 'mirror -R --delete --ignore-time --verbose site/assets/ /assets/'
+              echo 'mirror -R --delete --ignore-time --verbose site/data/ /data/'
+            fi
             echo 'bye'
           } > /tmp/deploy.lftp
 
