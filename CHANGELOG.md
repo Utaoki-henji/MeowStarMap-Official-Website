@@ -1,98 +1,60 @@
 # Changelog
 
-本文件记录 Meow Star Map 官网的基线变化。格式参考 Keep a Changelog；项目使用固定 R 编号，不使用 SemVer。仓库当前无版本 tag，因此首条以日期 + R 基线记录。
+这里记录 Meow Star Map 官网的变化。R 编号用于追溯官网的开发记录，文中的 3.0.0、3.0.1 等版本号属于客户端。各条目描述当时的状态，当前功能、构建和部署方式见 [README](README.md)。
 
 ## [Unreleased]
 
-### Added
-- R71：新增 `content/faq.json`（8 组 41 条《无限暖暖》× 喵星图长尾问答，逐条附关键词与可访问依据链接）与 `#/faq` 站内视图（目录锚点、依据链接、移动端适配），同步页脚「常见问题」与「开始使用」页入口；六语新增 3 个 MKT 键（`title.faq` / `foot.faq` / `pg.st.faqMore`），键表 372 → 375（MKT 281 → 284），`ui.en.json` 387 键。
-- R71：`build_site.py` 新增生成 `site/faq.html`（静态正文 + `FAQPage` / `BreadcrumbList` / `SoftwareApplication` 结构化数据、canonical / og）与 `site/llms.txt`（站点定位摘要、关键事实、功能边界、页面与依据索引）；`site/index.html` 注入 canonical、`llms.txt` alternate 与 `<noscript>` 定位摘要；sitemap 增加 FAQ 页、robots 注释指引 `llms.txt` / `faq.html`。
-- R71：首页与 `faq.html` 的 JSON-LD 改为 `@graph`（`WebSite` + `Organization` + `SoftwareApplication`，补 `softwareVersion` 3.0.0、`datePublished` 2026-12-19、本地直链 `downloadUrl`、`license`、`releaseNotes`、`featureList`）；`<head>` 补 `robots`、`og:*`、`twitter:*` 与 `application-name`。
-- R71：新增 `tests/ai_faq_check.mjs`（13 项零依赖 `node --test`），覆盖正常路径、重建一致性与边界拒绝三类场景；`tests/persistent_nav_check.mjs` 增加 `#/faq` 路由、目录锚点与 390px 无溢出断言。
-- R70：`site/robots.txt` 显式放行搜索引擎与主流 AI 爬虫：保留 `User-agent: * / Allow: /`，新增 GPTBot、OAI-SearchBot、ChatGPT-User、ClaudeBot、Claude-User、Claude-SearchBot、anthropic-ai、PerplexityBot、Perplexity-User、Google-Extended、Applebot-Extended、CCBot、Amazonbot、Bytespider、meta-externalagent、FacebookBot、cohere-ai、YouBot、MistralAI-User、DuckAssistBot、Diffbot 的 `Allow: /` 组；`site/sitemap.xml` 为首页与两周年页补齐 `changefreq` / `priority`。
-- R70：新增 `tests/robots_sitemap_check.mjs`（零依赖 `node --test`），覆盖 robots / sitemap 正常路径、`build_site.py` 生成器一致性与非法输入拒绝三类场景。
-- R69：顶栏「视觉风格」弹窗接入全局 iOS 毛玻璃层：复用 `#lg-refract` 轻折射与 `blur(20px) saturate(180%)`、半透明亮/暗材质、22px 圆角裁切、内高光 + `--sh-3` 浮层阴影及顶缘柔光带；层级定为 `88`（高于任务栏 `80`、低于模态 `90` 与残影壳 `96`），亮色 landing 的 `energy` / `deep` 改暗玻璃并保留原有文字与悬停适配；极简全白、减少透明度、缺少 `backdrop-filter` 与打印继续走实底/隐藏回退。
-- R69：新增 `tests/look_menu_glass_check.mjs`（零依赖 CDP），覆盖正常视觉与几何、交互/状态切换、边界与降级三类场景，支持 `--target site|single`。
-- R68：开发者工作台接入 Mermaid 11.12.2 流程图渲染：3 张 `figure.d-mermaid`（doc004 / doc005 / doc006）由源码块升级为可缩放、拖动、自适应明暗主题的 SVG 图，支持查看源码；渲染或加载失败时给出明确提示并逐字保留原始源码。单文件内嵌运行时，多文件版由 `build_site.py` 抽出为 `site/assets/mermaid.min.js` 按需加载。
-- R68：新增 `tests/mermaid_render_check.mjs`（零依赖 CDP），覆盖正常渲染、交互/主题/响应式与失败回退三类场景。
-- R67：全站顶部任务栏统一：`#lp-nav` 在所有视图常驻（52px、fixed、顶部 0、交互与主页一致），旧 `#topbar` 收为隐藏兼容壳；`#burger` 移出顶栏，`#sidebar` / `#mask` / 身份门按 52px 任务栏重排，阅读进度条 `#readbar` 改为 body 级 fixed；“关于”按钮在非主页时跳转 `#/` 并滚动到关于板块。
-- R67：新增 `tests/persistent_nav_check.mjs`（零依赖 CDP），覆盖主要路由、切换逐帧采样、直达/移动端/主题与交互三类场景。
-- 新增 `perf/tools/test_i18n.mjs`：零依赖（直接驱动本机 Chrome CDP）的六语全场景回归，覆盖首帧语言、语言切换、工作区回落、RTL、TN 复数与三档布局。
-- 新增 `I18N-BOOT` 首帧引导块与 `html[data-i18n-boot]` 可见性保护：非中文首访在首帧前取到语言包，避免先出中文再跳译文。
-- 多文件版新增 `site/data/i18n.<lang>.js`（六语词典 + 教程英文包外置）与 `__i18nLoadPack()` 按需加载入口、`prefetch()` 菜单预取。
-- 资源下载面板与下载与支持页新增「本地下载」直链（`https://meow.qianqianlu.cn/MeowStarMap-Installer-3.0.0.exe`），六语译文同步。
-- 下载与支持页「获取安装包」旁新增官网同款下载按钮（下拉含本地直链与三网盘）；版本文案更新为 3.0.0。
-- 主页页脚「推荐」改为「友链」，新增插件平台与暖立方两个入口。
-- 新增 R64-SPATIAL 动效层与 R64-SPATIAL-UI 引擎：顶栏视觉风格、语言、下载、QQ / 微信、窄屏配色浮层与移动端抽屉统一改为「触发元素矩形 → 目标完整尺寸」的锚点缩放，关闭反向缩回原触发元素；页面跳转以被点击的导航链接 / 卡片为缩放原点，浏览器前进后退按历史方向边缘滑入。
+### 文档维护
 
-### Changed
-- R71：`build_content.py` 扩展为三个数据块（`tut-data` / `dev-data` / `faq-data`），新增 FAQ 结构与依据白名单校验；单文件、多文件产物同步重建。
-- R71：基线更新至 R71（2026-12-21）：单文件版 26,110,422 B（24.90 MiB）；多文件版首屏阻塞 `site/index.html` 501,570 B + `site/assets/site.css` 919,121 B = 1,420,691 B（1.35 MiB）；`site/faq.html` 72,868 B、`site/llms.txt` 11,198 B。
-- R71：浏览器回归时序稳定性：`tests/look_menu_glass_check.mjs` 关闭残影移除由固定等待改为上限 3s 轮询、`waitRoute` 兼容加载瞬间 `documentElement` 为空，断言不变。
-- R70：`build_site.py` 第 12 步改为生成 AI 友好的 robots / sitemap 并增加自检；重建 `site/robots.txt`、`site/sitemap.xml`（`lastmod` 2026-12-21）。
-- R70：加固 `tests/persistent_nav_check.mjs` 移动端抽屉用例：固定等待改为轮询至抽屉动画稳定（上限 3s），消除 390px 抽屉尾帧导致的时序抖动，断言条件不变。
-- 基线更新至 R69（2026-12-17）：单文件版 26,062,782 B（24.85 MiB）；多文件版首屏阻塞 `site/index.html` 454,998 B + `site/assets/site.css` 917,382 B = 1,372,380 B（1.31 MiB）。
-- 基线更新至 R68（2026-12-16）：单文件版 26,060,266 B（24.85 MiB，含内嵌 Mermaid 运行时）；多文件版首屏阻塞 `site/index.html` 454,998 B + `site/assets/site.css` 914,866 B = 1,369,864 B（1.31 MiB）；`assets/mermaid.min.js` 2,757,867 B 按需加载。
-- R68：i18n 键表 361 → 372 键（MKT 281 / BI 91），新增 11 条 `dev.mmd.*` 中英文案；`ui.en.json` 373 → 384 键（含 12 条 TN 复数键）。
-- R66：六语词典改为按需加载：`site/index.html` 由 566,994 B 降至 426,761 B（-24.7%），中文首屏不再取任何语言包，其它语种只取 en + 本语种；首屏阻塞 1,473,090 B → 1,334,482 B（1.27 MiB）。
-- `build_i18n.py --check` 新增同名重复键、插值集合 parity、中文残留 WARN、TN 复数后缀放行与完整度输出；数据行长度基线对齐当前 canonical content。
-- 补 12 条 TN 复数键（`dev.docsCount` / `dev.catsTip` / `dev.countPages` / `dev.countGroups` / `dev.countDocs` / `tut.allTip`），修复英文工作区「3 篇文档 →」回落中文默认值的问题。
-- 阿拉伯语身份门修复：RTL 镜像层的 `#app` 侧栏内边距不再盖掉全幅 `padding:0`（360px 下曾整体左移 122px）；`hashchange` 后 `fixDir()` 延后一拍，修复经 hash 进入工作区视图时 `#app` 漏加 `dir="ltr"`。
-- 长文本韧性：`#app` 标题允许超长单词断行、导航主题圆钮不再被长语种文案挤扁（360px 下曾仅剩 5px）。
-- `pg.dl.o1.d` 五语补拉丁作者名（`Xianlu (纤璐不会玩摄影)`），与「作者名 → Xianlu」口径一致。
-- 顶栏「视觉风格」由三态收为两态：外观状态只保留 `color`（彩色氛围）与 `plain`（极简全白），`color` 成为默认外观；`html[data-look]` 首帧引导、`nikki_look` 持久化迁移与外观菜单色点同步收敛，旧值 `neutral` 自动回落为 `color`。
-- 全站文案按 3.0 更新：插件生态与 8 款官方插件、4 种图库视图、6 项内置管理；编辑/查重/分享/备份/共鸣录标注「规划中」，语言与主题口径改为中文界面 + 日夜双主题。
-- 开发者文档同步为 3.0 文档集（6 板块 / 2 子分类 / 22 篇 / 27,088 字，含 3 张 Mermaid 图），替换原 2.x 的 12 板块 / 104 篇；导航、统计与快捷入口同步。
-- 动效参数对齐 iOS 原生：打开 340ms / 关闭 320ms，曲线统一 `ease-out-cubic`（`cubic-bezier(.215,.61,.355,1)`）；浮层与抽屉支持手势拖拽，位移 + 缩放 + 透明度实时跟随，松手按 88px 位移或 0.6px/ms 速度判定收起/回弹。
-- 主题按钮改为新旧图标在按钮原位交叉缩放；语言切换后整页重渲同样从语言按钮锚点展开，避免内容凭空替换。
-- 路由切换期间临时关闭 `html` 平滑滚动，并用文档坐标 + `offsetTop/Left` 链计算锚点原点，消除回顶滚动造成的位置漂移。
-- R66：多文件版首屏阻塞更新为 `site/index.html` 426,761 B + `site/assets/site.css` 907,721 B = 1,334,482 B（1.27 MiB）；单文件版 23,260,283 B（22.18 MiB）；当前 R68 口径见上。
+- 清理过时的实施计划和验收记录，将仍有用的版本依据、交互说明和验证方法整合到维护文档中，移除失效引用。
+- 按现有脚本和工作流修订构建、翻译、测试与部署说明。更新贡献指引、安全报告渠道和协作模板，删去与当前开发流程无关的执行要求。
 
-### Fixed
-- R71：修复首页资源下载面板与下载页的本地直链 `MeowStarMap-Installer-3.0.0-beta.exe`（线上 404）→ `MeowStarMap-Installer-3.0.0.exe`（实测 200）。
-- R71：修复 `#/faq` 目录锚点与内嵌脚本 `#faq-data` 的 id 冲突（分组/条目锚点改为 `faq-g-*` / `faq-q-*`）。
+### 导览与交互动效
 
-### Removed
-- 文档治理：物理删除过时归档与临时计划 `locales/INVENTORY.md`（R66 资源清单/变更说明，已被 README、CHANGELOG 与 `locales/README.md` 覆盖）及 `docs/plans/R67-persistent-nav.md`、`docs/plans/R68-mermaid-render.md`，移除 `docs/` 目录与所有引用。
-- 删除失效键 `nav.dlBtn`（源码无消费者，六包同步移除），键表 362 → 361。
-- 删除 `<title>` 上的静态 `data-i18n="doc.title|…"`（标题由 `render()` 按视图以 `title.*` 接管，静态键会在切换语言时把标题刷成 BI 英文兜底）。
-- 顶栏「视觉风格」移除「中性黑白」选项：删除 `neutral` 外观状态、`html[data-look="neutral"]` 全部样式规则、菜单色点 `.look-sw-neutral` 与六语 `look.neutral.n` / `look.neutral.d` 词条，菜单仅保留「彩色氛围」「极简全白」两项。
-- 下载与支持页移除「获取安装包」横幅卡片及其下拉按钮，下载入口统一由下方 GitHub Releases 与「资源下载」卡片承担。
-- 用户教程入口暂时下架（`#/tutorial`、`#/all`、`#/mX` 旧链接重定向 `#/`），顶栏搜索框与「连续阅读」一并移除，教程数据不再预取；教程数据与 48 张截图仍随产物保留。
-- 移除无空间锚点的入场动画：`viewIn`、`cardIn`、`dropIn`、`aboutPopIn`、`lpRise`、`lpMenuIn`；`R28-UI`（资源下载 GSAP FLIP）与 `R31B-UI`（关于面板 Fluid Morph）退役，统一并入 R64，`prefers-reduced-motion` 下全部瞬时切换。
-- 移除 `tests/` 探针、基线、截图归档，`perf/reports/`，以及 `perf/tools/` 下的对比/冒烟/实测脚本，删除 `AGENTS.md`，并清理 README / CONTRIBUTING / Issue 与 PR 模板中的探针与流程约束说明（R67/R68 已重新建立 `tests/` 浏览器回归目录）。
+- R79 让首页与切页时的操作入口保持原位。连续切换任务、版本、截图、放映和图库布局时，画面从当前帧衔接。补充撤销、批量复核、清理预览、设备确认、开关和复制结果的反馈。
+- R79 支持中途接管文档回顶和流程图缩放，展开源码时正文随外框移动。静态 FAQ 补充目录焦点与阅读进度，周年庆优化读信、烛光和拖动松手后的过渡。新增连续操作回归，并将功能目录和图库卡片大小切换纳入帧间隔测试。
 
-### Documentation
-- R71：更新 README、CONTRIBUTING、site/README 与 `docs/plans/R71-ai-geo-faq.md`，补 FAQ 数据源、AI 定位产物、工具链/测试清单与新基线体积。
-- 文档审查更新：README、CONTRIBUTING、SECURITY、site/README、locales/README 与 Issue/PR 模板对齐 R68 基线、最新体积、构建/回归工具链、`localStorage` 键（补 `nikki_flow`）、两态外观口径、多文件产物结构与 Mermaid 第三方资产许可；键数更新为 zh 372 / en 384。
-- 新增 `CHANGELOG.md`，建立 R59 基线入口。
-- 校正 Markdown 中的 Python 3.12/3.13 直跑限制、R 编号、源码锚点、CSS 外置与体积口径。
+- R78 将 3.0 更新日志的 37 个主题整理为七组任务，新增「按任务找功能」「按版本看更新」两种入口。主题、版本链接可直接打开对应演示，权限名称可定位到开发者文档的授权明细。
+- R78 新增 9 张客户端截图及对应预览图，支持日夜界面对比、五组动效开关、首页收藏放映、录屏进度与循环、同名高清原图匹配和操作撤销演示。开发者文档增加插件安装、后台任务、联网授权、媒体入库、视频合成流程和配额图。
+- R77 让图库、照片参数、大图与插件预览在快速操作中连续过渡。修复菜单横滑跳位、文档与 FAQ 定位、历史返回和截图加载失败的问题。下载页可复制提取码，周年庆支持提前进入和低帧率降级。新增照片衔接、触摸、回退和性能回归测试。
+- R76 更新全站交互动效。图库重排时可以按画面位置选片，截图与插件预览支持连续切换。优化菜单和抽屉手势、版本指示、文档重复点击定位与通知重排。修复周年庆触屏一次点按触发两次蜡烛切换，以及许愿后键盘焦点丢失的问题。
+- R75 的 3.0 导览覆盖 37 个主题。新增首页截图切换、画廊筛选、选片联动、导出命名和影像编辑器示例，用时间线、容量对比和数据流图说明版本、权限与隐私。
+- R75 分列 13 个市场条目、3 个独立包和 1 个参考插件，区分正式版、开发进度与规划。同步六语界面、FAQ、开发文档、搜索摘要和结构化数据，为单文件版与部署版补充交互回归测试。
+- R74 统一主站导航、控件、弹窗和工作区的动效。图库切换视图时复用照片节点，收藏筛选与连续操作保持焦点。同页定位保留展开内容。动态效果偏好变更即时生效，周年庆在普通模式下保持原有演出。
+- R74 保留 GSAP 3.13.0 核心，引入内嵌的 morphdom 2.7.8，移除 ScrollTrigger 和重复的滚动入场动画。新增触摸、键盘、语言切换、低动效和周年庆回归测试。
+- R73 重做首页和功能总览。用 3.0 界面截图、可操作的图库、照片参数对照、插件示例、导入流程、外观预览与版本时间线介绍产品。部署版按需加载同源字体和不同尺寸的 WebP，单文件版保留离线浏览能力。两版均增加导览、下载、素材、窄屏、键盘和减少动态效果回归测试。
+
+### 产品资料、下载与搜索
+
+- R78 按日期区分 3.0.0 公开正式版、12 月 20 日的 3.0.1 构建、12 月 27 日的主分支改动和 12 月 29 日的影像编辑器独立插件。同步六语界面、FAQ、开发文档与搜索摘要，补充安装、迁移、共享权限和插件兼容条件。
+- R73 对照客户端发布标签更正版本说明。3.0.0 正式版内置解码器 1.1.0，解码器 1.2.0 和 200 MB 插件包上限属于 3.0.1 开发进展。同步更新六语界面、隐私说明、42 条问答、开发者文档、搜索摘要和结构化数据。
+- R73 将首选下载改为 [AtomGit 发布页](https://atomgit.com/gcw_UrA9sdDn/MeowStarMap/releases)，保留迅雷、百度、移动云盘及原提取码，撤下与正式包大小不一致的官网直链。
+- R72 将官网对产品的介绍统一为面向《无限暖暖》玩家的 Windows 本地相册，更新树形分类、插件市场、日活统计与安装器诊断说明。新增分享码二维码、分享历史与 ParamBox 备份相关问答，FAQ 从 41 条增至 42 条。
+- R71 新增 [FAQ 数据](content/faq.json) 与 `#/faq`，首批收录 8 组 41 条带来源的问答。构建脚本增加 FAQ 数据块注入、来源网址校验及静态问答页和 `llms.txt` 生成。首页和问答页补充结构化数据与搜索摘要。
+- R71 修复问答目录锚点冲突及当时的安装包直链失效问题，增加问答内容、生成结果与移动导航回归测试。
+- R70 在抓取规则中显式放行搜索引擎和主流 AI 爬虫，为首页、两周年页补充站点地图元数据。新增抓取规则和站点地图生成结果的回归测试。
+
+### 导航、开发者工作区与多语支持
+
+- R69 让「视觉风格」弹窗跟随全站毛玻璃效果，为减少透明度、极简全白及浏览器缺少背景模糊支持的情况保留实底显示。
+- R68 在开发者工作区接入 Mermaid 11.12.2，支持缩放、拖动、切换明暗主题和查看图表源码。单文件版内嵌运行时，部署版按需加载。加载或渲染失败时保留源码。
+- R67 统一各视图常驻顶栏、移动端导航与阅读进度条。「关于」可从其他页面返回首页对应位置。此后陆续补充导航、流程图和外观菜单的浏览器回归测试。
+- R66 改为按需加载部署版外语词典。中文首屏跳过外语包，英文加载英语包，其余语言加载英语包和对应译文。新增首帧语言引导、菜单预取和六语回归测试。
+- 翻译校验增加重复键和插值检查，补齐英文复数形式。修复阿拉伯语界面布局、工作区文字方向、长文本换行和切换语言后的标题显示问题。
+- 3.0 开发者文档替换 2.x 文档集，包含 6 个板块、2 个子分类、22 篇文档和 3 张流程图。暂停用户教程入口、顶栏搜索和连续阅读，旧教程链接回到首页，保留教程数据和 48 张截图。
+- 顶栏外观简化为「彩色氛围」和「极简全白」，旧的「中性黑白」偏好回退到彩色氛围。首页页脚将「推荐」改为「友链」，新增插件平台和暖立方入口。
+- R64 让菜单和抽屉从触发控件的位置展开，支持拖拽关闭和取消回弹。路由切换和浏览器前进后退按操作方向过渡，开启减少动态效果时直接显示结果。
 
 ## [R60] - 2026-11-28
 
-### Added
-- 主页页脚新增“推荐”“鸣谢”两栏；推荐包含 FlashGaze、暖暖照相馆、NikkiSync 三个出站链接，鸣谢包含篝火计划、共创计划、星火计划三个纯文本条目。
-- 产品、支持、资源分别补充开始使用、问题反馈、开发者文档入口。
-- 新增 `tests/r60_footer_check.py`，覆盖主页五栏与产品二级页原页脚回归。
-- Noto Sans SC 子集新增“篝”“馆”，码位数由 1460 增至 1462。
-
-### Changed
-- 主页页脚桌面五列，≤640px 保持两列且末栏通栏；产品二级页继续使用原三栏、两条目页脚。
-- 营销侧 i18n 键由 360 增至 369，新增页脚文案覆盖 zh/en/fr/es/ru/ar。
+- 首页页脚新增「推荐」和「鸣谢」。推荐链接包括 FlashGaze、暖暖照相馆和 NikkiSync，鸣谢列出篝火计划、共创计划和星火计划。
+- 产品、支持、资源栏分别补充开始使用、问题反馈和开发者文档入口。六种语言同步更新页脚文案，Noto Sans SC 子集补入「篝」「馆」。
+- 首页页脚在桌面端采用五列，宽度不超过 640 px 时使用两列且末栏通栏。产品二级页保留三栏布局，并补充两种页脚的回归测试。
 
 ## [R59] - 2026-11-27
 
-基线：`f3bc8323b9cabd0530f292499b2a1101e9054d8a`（`main`，与 `origin/main` 同步）。
+这条基线对应提交 `f3bc8323b9cabd0530f292499b2a1101e9054d8a`。
 
-### Added
-- R57：页脚增加 ICP 备案号链接。
-- R58：新增 landing 背景流光装饰层 `#r58-flow`。
-
-### Changed
-- R56：`site/` 样式从 `index.html` 内联 `<style>` 外置为同源 `assets/site.css`；字体与图标仍以 `data:` 内联。
-- R59：将 R58 流光、R61 卡片材质、R62 玻璃模糊统一限制在 `html[data-look="color"]`；neutral/plain 保持原样。
-- Windows CRLF 工作树口径：首屏阻塞 `index.html` + `site.css` = 1,425,226 B（1.36 MiB）；计入空闲预取 `tutorial.js` 后为 1,494,677 B（1.43 MiB）。
-
-### Notes
-- R61/R62 是 R59 合并前的实现子层标记，仍保留在源码中，不代表独立发版基线。
-- 本条为 Git 历史与当前工作树重建的基线记录，不表示已经创建 Git tag 或发布 GitHub Release。
+- R56 将部署版内联样式拆到同源的 `site/assets/site.css`，当时字体与图标仍以内联方式提供。
+- R57 为页脚增加 ICP 备案号链接。R58 为首页增加背景流光。
+- R59 将背景流光、卡片材质和玻璃模糊限定在彩色氛围下。R61 和 R62 是合并到 R59 前的样式实现标记。

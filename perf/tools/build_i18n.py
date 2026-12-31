@@ -74,27 +74,9 @@ def scan_keys(s: str) -> dict:
 
 
 def scan_dynamic(s: str) -> dict:
-    """动态键：R41 卡片详情（dt.<id>.bN / dt.<id>.link）、R36 配色名（palette.<id>）、
-    R38 外观名（look.<id>.n / .d）。这些键在代码里是拼接出来的，静态正则抓不到，
-    但译文同样要交付，故从源结构里解析出「键 → 中文默认值」。"""
+    """从动态生成的配色、明暗主题与视觉风格选项中提取中文默认值。"""
     out = {}
     s = s.replace("\r\n", "\n")
-    i = s.find("  var DATA={")
-    if i > 0:
-        j = s.find("\n  };", i)
-        for line in s[i:j].split("\n"):
-            t = line.strip()
-            if ":{b:[" not in t:
-                continue
-            k = t.split(":", 1)[0].strip("'")
-            b0 = t.index("b:[", t.index(":", 1)) + 3
-            b1 = t.index("],href:'", b0)
-            body = t[b0:b1].strip()
-            items = [x.strip().strip("'") for x in body.split("','")] if body else []
-            for n, it in enumerate(items, 1):
-                out["dt.%s.b%d" % (k, n)] = it
-            l0 = t.index("',link:'", b1) + 8
-            out["dt.%s.link" % k] = t[l0:t.index("'}", l0)]
     for line in s.split("\n"):
         t = line.strip()
         if "zk:'palette." in t:
@@ -275,8 +257,8 @@ def cmd_check() -> int:
             fail.append("tutorial.en.json 页数 %d ≠ 原 %d" % (len(tut.get("pages") or {}), len(base_pages)))
 
     # 零外链与字体不变量
-    if s.count("@font-face{") != 2:
-        fail.append("@font-face{ 计数 %d ≠ 2" % s.count("@font-face{"))
+    if s.count("@font-face{") != 4:
+        fail.append("@font-face{ 计数 %d ≠ 4" % s.count("@font-face{"))
     if len(re.findall(r'<link\b(?![^>]*href="data:)', s)):
         fail.append("存在非 data: 的 <link>")
     if "<script src" in s:
@@ -310,7 +292,7 @@ def cmd_check() -> int:
     print("完整度：" + " ".join("%s %d/%d%s" % (l, cover.get(l, 0), len(mkt),
                                               " 100%" if cover.get(l, 0) == len(mkt) else "") for l in LANGS)
           + "；en BI %d/%d，复数键 %d/%d" % (bi_en, len(bi), len(plural & set(load_locale("en"))), len(plural)))
-    if sizes != {"tut": 21357365, "dev": 52958}:
+    if sizes != {"tut": 21357365, "dev": 67027}:
         print("WARN 数据行长度与 canonical content 生成基线不同（若本轮确实动过数据行请更新本口径）：%s" % sizes)
     if warn:
         print("WARN %d 项：" % len(warn))

@@ -151,29 +151,38 @@ h1{margin-top:12px;font-size:32px;line-height:1.2;font-weight:800;letter-spacing
 .dock.fallback #languageSelect{min-height:44px;max-width:132px;padding:0 10px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(20,20,28,.86);color:#fff;font:inherit;font-size:13px;cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
 .bottom{position:fixed;z-index:3;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
-.bottom>*{pointer-events:auto}
-.hint{min-width:44px;min-height:44px;padding:8px 18px;font:inherit;font-size:13px;letter-spacing:1px;color:#ffe9c9;border-radius:999px;border:1px solid rgba(255,200,130,.35);background:rgba(60,35,15,.35);cursor:pointer;animation:breathe 2.6s ease-in-out infinite}
+.bottom>.hint,.bottom>.bar{pointer-events:auto}
+.hint{display:grid;align-items:center;min-width:44px;max-width:calc(100% - 24px);min-height:44px;padding:8px 18px;font:inherit;font-size:13px;letter-spacing:1px;color:#ffe9c9;border-radius:999px;border:1px solid rgba(255,200,130,.35);background:rgba(60,35,15,.35);cursor:pointer}
+.bottom:not([inert]) .hint:not(.relight){animation:breathe 2.4s ease-in-out 2}
+/* 两种文案共同占位，切换时保持点击区域和相机取景不动。 */
+.hint span{grid-area:1/1;overflow-wrap:anywhere;transition:opacity var(--motion-state) var(--motion-ease)}
+.hint:not(.relight) span:last-child,.hint.relight span:first-child{opacity:0;visibility:hidden}
 @keyframes breathe{50%{box-shadow:0 0 18px rgba(255,190,110,.35)}}
-.wishMsg{max-width:330px;text-align:center;font-size:14px;line-height:1.6;color:#fff3dd;padding:10px 18px;border-radius:16px;background:rgba(20,14,30,.55);border:1px solid rgba(255,220,160,.3);display:none;opacity:0;transition:opacity .6s;pointer-events:none}
-.wishMsg.show{display:block}
-.wishMsg.vis{opacity:1}
-.wishMsg small{display:block;font-size:11px;color:#a99fbf;margin-top:2px}
+.wishMsg,.nogl{position:absolute;inset-inline:0;margin-inline:auto;bottom:calc(100% + 10px);text-align:center;pointer-events:none}
+.wishMsg{width:max-content;max-width:min(330px,calc(100% - 32px));font-size:14px;line-height:1.6;color:#fff3dd;padding:10px 18px;border-radius:16px;background:rgba(20,14,30,.85);border:1px solid rgba(255,220,160,.3);opacity:0;visibility:hidden}
+.wishMsg.vis{opacity:1;visibility:visible}
+.wishMsg.vis+.nogl{opacity:0;visibility:hidden}
 .bar{display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(18,18,24,.82);border:1px solid rgba(255,255,255,.09);box-shadow:0 8px 30px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .bar button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#a7a7b2;font:inherit;font-size:13px;padding:9px 13px;border-radius:999px;display:flex;align-items:center;gap:5px;cursor:pointer;transition:background .25s,color .25s;white-space:nowrap}
 .bar button svg{width:14px;height:14px;flex:none}
-.bar button.on{background:linear-gradient(135deg,rgba(120,150,255,.35),rgba(255,170,120,.28));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
-.modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:20px}
-.modal.show{display:flex}
-.paper{position:relative;display:flex;flex-direction:column;max-width:420px;width:100%;max-height:86vh;overflow:hidden;padding:0;border-radius:18px;background:linear-gradient(160deg,#141a33,#0b0d1c);border:1px solid rgba(190,170,255,.25);box-shadow:0 0 60px rgba(110,120,255,.25);animation:pop .45s ease}
+.bar button{position:relative;isolation:isolate}
+.bar button::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(120,150,255,.35),rgba(255,170,120,.28));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
+  transition:opacity var(--motion-state) var(--motion-ease)
+}
+.bar button.on{color:#fff}
+.bar button.on::before{opacity:1}
+.modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.paper{position:relative;display:flex;flex-direction:column;max-width:420px;width:100%;max-height:86vh;overflow:hidden;padding:0;border-radius:18px;background:linear-gradient(160deg,#141a33,#0b0d1c);border:1px solid rgba(190,170,255,.25);box-shadow:0 0 60px rgba(110,120,255,.25)}
 .paperScroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px}
-@keyframes pop{from{transform:translateY(20px) scale(.96);opacity:0}}
 .paper h2{font-size:18px;color:#ffd9a8;margin-bottom:14px;padding-inline-end:56px;letter-spacing:2px}
 .paper p{font-size:15px;line-height:1.95;color:#e9e6f5;margin-bottom:8px;text-indent:2em;text-align:start}
 .paper p.sign{text-align:end;text-indent:0;color:#ffcf9c;margin-top:14px}
 html[dir="rtl"] .paper p{text-indent:0;text-align:start}
 html[dir="rtl"] .paper p.sign{text-align:end}
 .close{position:absolute;inset-inline-end:12px;top:10px;width:44px;height:44px;border:0;background:transparent;color:#aaa;font-size:22px;cursor:pointer}
-.nogl{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:3;text-align:center;font-size:12px;color:#8d8d94;display:none}
+.nogl{max-width:calc(100% - 32px);font-size:12px;color:#b9b2c9;display:none}
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   .panel{inset-inline-end:auto;top:50%;transform:translateY(-55%);width:38%;padding:0;padding-inline-start:6.5vw;padding-inline-end:0}
   .eyebrow{font-size:11px;letter-spacing:4px}
@@ -207,9 +216,9 @@ html[dir="rtl"] .paper p.sign{text-align:end}
 .wishMsg.vis .wishGo{animation:bglow 2.2s ease-in-out infinite}
 @media (min-width:900px) and (min-aspect-ratio:1/1){.btnRow{margin-top:22px;gap:12px}.bloomBtn{font-size:13px;padding:8px 18px}.nameRow{margin-top:34px}.age25{width:38px;height:38px;font-size:17px}}
 html.fromIntro #stage,html.fromIntro #fallback2d{transform:scale(1.14);filter:blur(10px) brightness(1.25)}
-html.fromIntro .panel{opacity:0;transform:translateY(14px)}
+html.fromIntro .panel{opacity:0;translate:0 14px}
 html.fromIntro.fromIntroGo #stage,html.fromIntro.fromIntroGo #fallback2d{transform:scale(1);filter:blur(0) brightness(1);transition:transform 1.5s cubic-bezier(.2,.7,.2,1),filter 1.3s ease}
-html.fromIntro.fromIntroGo .panel{opacity:1;transform:none;transition:opacity 1s ease .45s,transform 1.2s cubic-bezier(.2,.7,.2,1) .45s}
+html.fromIntro.fromIntroGo .panel{opacity:1;translate:0 0;transition:opacity 1s ease .45s,translate 1.2s cubic-bezier(.2,.7,.2,1) .45s}
 #stage,#fallback2d,.panel{transform-origin:50% 46%}
 html.sjT #stage,html.sjT #fallback2d{transition:transform 1.2s cubic-bezier(.65,0,.35,1),filter 1.1s ease-in-out}
 html.sjT .panel{transition:opacity .8s ease-in-out,transform 1.1s cubic-bezier(.65,0,.35,1),filter .9s ease}
@@ -250,16 +259,15 @@ html.bloomGo .panel{opacity:0;transform:scale(1.06);filter:blur(4px)}
 #intro.settle .glow{opacity:.55;transform:scale(.55)}
 #intro.leave .glow{opacity:1;transform:scale(1.6);transition:opacity .7s ease,transform 1.2s cubic-bezier(.5,0,.3,1)}
 #intro.leave .center{transition:transform 1s cubic-bezier(.55,0,.3,1),opacity .8s ease .15s;transform:translate(-50%,-50%) scale(1.35);opacity:0}
-#intro.leave .go{opacity:0;transform:translate(-50%,14px);transition:opacity .35s ease,transform .5s ease;animation:none}
+#intro.leave .go.on{opacity:0;transform:translate(-50%,8px);transition:opacity var(--motion-exit),transform var(--motion-exit) var(--motion-ease)}
 #intro.leave .cal{opacity:0;transition:opacity .4s ease}
 #intro .center.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #intro .center b{display:block;font-weight:800;color:#a8234f;letter-spacing:.1em}
 #intro .center b i{font-style:normal;font-weight:400;color:#a8234f;margin-inline-start:.35em;font-size:.72em;vertical-align:.12em}
 #intro .center small{display:block;margin-top:.9em;color:#8a7a84;letter-spacing:.06em}
 #intro .go{position:absolute;left:50%;z-index:2100;bottom:calc(40px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;pointer-events:none;padding:10px 20px;border-radius:999px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);color:#4a3a44;font-size:14px;font-weight:600;letter-spacing:1.5px;box-shadow:0 6px 20px rgba(190,70,120,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .8s ease,transform .8s ease;cursor:pointer;white-space:nowrap;font-family:inherit}
-#intro .go.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:iPulse 2.4s 1s ease-in-out infinite}
-@keyframes iPulse{50%{box-shadow:0 8px 28px rgba(226,59,107,.26),0 0 0 5px rgba(255,255,255,.35)}}
-#intro .tap{position:absolute;left:50%;top:64%;white-space:nowrap;transform:translate(-50%,-50%);z-index:3000;padding:16px 28px 14px;border:0;border-radius:18px;background:rgba(255,255,255,.62);box-shadow:0 10px 34px rgba(214,90,130,.18),inset 0 0 0 1px rgba(255,255,255,.85);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a8234f;font-family:inherit;font-weight:600;font-size:17px;letter-spacing:.2em;cursor:pointer;text-align:center;animation:iTap 2.6s ease-in-out infinite;transition:opacity .6s ease,transform .6s ease}
+#intro .go.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#intro .tap{position:absolute;left:50%;top:64%;white-space:nowrap;transform:translate(-50%,-50%);z-index:3000;padding:16px 28px 14px;border:0;border-radius:18px;background:rgba(255,255,255,.62);box-shadow:0 10px 34px rgba(214,90,130,.18),inset 0 0 0 1px rgba(255,255,255,.85);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a8234f;font-family:inherit;font-weight:600;font-size:17px;letter-spacing:.2em;cursor:pointer;text-align:center;animation:iTap 2.6s ease-in-out infinite;transition:opacity .6s ease,transform .6s ease,scale var(--motion-state) var(--motion-ease)}
 #intro .tap small{display:block;margin-top:6px;font-size:10px;font-weight:500;letter-spacing:.32em;color:rgba(160,70,100,.55)}
 #intro .tap .h{display:inline-block;color:#e23b6b;animation:iBeat 1.3s ease-in-out infinite}
 #intro.started .tap{opacity:0;transform:translate(-50%,-50%) scale(.92);pointer-events:none;animation:none}
@@ -271,29 +279,122 @@ html.bloomGo .panel{opacity:0;transform:scale(1.06);filter:blur(4px)}
 #languageStatus{position:fixed;z-index:201;inset-block-start:auto;bottom:calc(150px + env(safe-area-inset-bottom));inset-inline-end:14px;max-width:min(320px,calc(100vw - 28px));padding:10px 14px;border:1px solid rgba(255,211,144,.45);border-radius:12px;background:rgba(20,14,30,.95);color:#ffe9c9;font-size:13px;line-height:1.5}
 html[dir="rtl"] .eyebrow,html[dir="rtl"] h1,html[dir="rtl"] .name,html[dir="rtl"] .sub,html[dir="rtl"] .letterBtn,html[dir="rtl"] .bar button,html[dir="rtl"] .hint,html[dir="rtl"] .paper h2,html[dir="rtl"] #intro .cal,html[dir="rtl"] #intro .center{letter-spacing:0}
 html[dir="rtl"] .panel h1{font-size:clamp(30px,3.2vw,46px)}
-.wishMsg{max-width:min(330px,calc(100vw - 32px))}
 @media (max-width:600px){.bar{max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center;border-radius:22px}.bar button{min-width:44px;min-height:44px;justify-content:center;padding:9px 11px}.bar button span{display:none}}
 @media (min-width:900px) and (max-width:1100px) and (min-aspect-ratio:1/1){.name{font-size:28px;letter-spacing:2px}}
+@media (max-height:700px) and (max-width:480px),(max-height:500px) and (orientation:landscape) and (max-width:899px){
+  .panel{padding:calc(66px + env(safe-area-inset-top)) 14px 0}
+  .eyebrow,.sub,.name,.letterBtn,.hint{letter-spacing:0}
+  html[dir] .panel h1{font-size:21px;margin-top:6px;letter-spacing:0}
+  .nameRow,.btnRow,.sub{margin-top:6px}
+  .name{font-size:17px}
+  .hint{padding-inline:12px;font-size:12px}
+  .wishMsg{font-size:12px;line-height:1.4;padding:6px 10px}
+}
 @media (max-height:500px) and (orientation:landscape) and (max-width:899px){
-  .panel{padding-top:calc(66px + env(safe-area-inset-top))}
+  .panel{width:50%;inset-inline-end:auto}
   .sub,.dates,.cd{display:none}
-  h1{font-size:22px;margin-top:6px}
-  .nameRow{margin-top:6px}
-  .name{font-size:18px}
-  .btnRow{margin-top:6px}
-  .bottom{flex-direction:row;flex-wrap:wrap;justify-content:center;bottom:calc(8px + env(safe-area-inset-bottom));gap:6px}
+  html[dir] .panel h1{font-size:18px}
+  .name{font-size:15px}
+  .bottom{flex-direction:row;justify-content:center;bottom:calc(8px + env(safe-area-inset-bottom));gap:6px;padding-inline:8px}
+  .hint{padding-inline:8px}
+  .bar{flex:none}
   .bar button{min-width:44px;min-height:44px;padding:8px}
   .bar button span{display:none}
-  .wishMsg{position:fixed;inset-inline:14px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:none}
+  .wishMsg,.nogl{position:fixed;left:10px;right:126px;top:calc(8px + env(safe-area-inset-top));bottom:auto;max-width:calc(100% - 136px)}
   #languageStatus{bottom:calc(78px + env(safe-area-inset-bottom))}
 }
+/* R74 共用控件节奏。开场和舞台的演出保留独立时间轴。 */
+:root{
+  --motion-press:90ms;--motion-state:160ms;--motion-enter:230ms;--motion-exit:180ms;--motion-route:280ms;
+  --motion-ease:cubic-bezier(.2,.78,.2,1);--motion-settle:cubic-bezier(.22,1,.36,1)
+}
+:is(.letterBtn,.hint,.bar button,.close,.dockFallback button,.dockFallback select){
+  transition-property:color,background-color,border-color,box-shadow,translate,scale;
+  transition-timing-function:var(--motion-ease);transition-duration:var(--motion-state)
+}
+/* R77 复用原有六语入口。短过渡仅用于主动进入，自动播放保留原来的时间轴。 */
+#intro .go{
+  min-height:44px;max-width:calc(100% - 32px);white-space:normal;letter-spacing:normal;
+  bottom:calc(clamp(12px,4vh,40px) + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.86);transition:opacity var(--motion-enter),transform var(--motion-enter) var(--motion-settle),
+    background-color var(--motion-state),scale var(--motion-state)
+}
+#intro .go:not(.on){visibility:hidden}
+#intro .go span[aria-hidden]{display:inline-block}
+html[dir="rtl"] #intro .go span[aria-hidden]{transform:scaleX(-1)}
+#intro.quick.out{transform:none;transition:opacity var(--motion-enter) var(--motion-ease)}
+.bar button{min-height:44px}
+.bar button svg{transition:scale var(--motion-enter) var(--motion-settle),rotate var(--motion-enter) var(--motion-settle)}
+:is(.hint,.bar button,.close,.letterBtn,#intro button){touch-action:manipulation}
+.close{border-radius:50%}
+:is(button,a,select):focus-visible{outline:2px solid #ffd38a;outline-offset:3px}
+#intro button:focus-visible{outline-color:#a8234f}
+.paperScroll:focus-visible{outline:2px solid #ffd38a;outline-offset:-4px}
+@media(hover:hover) and (pointer:fine){
+  :is(.letterBtn,.hint,.bar button:not(.on),.close):hover{background-color:#fff2;color:#fff;border-color:#ffd38aa6}
+  #intro .go:hover{background:#fff}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :is(.letterBtn,.hint):hover{translate:0 -1px}
+  .bar button:not(.on):hover svg{scale:1.07}
+  .close:hover{rotate:8deg}
+  .close{transition-property:background-color,color,rotate,scale}
+}
+@media(prefers-reduced-motion:no-preference){
+  .bar button.on svg{scale:1.12;rotate:8deg}
+  .hint span{translate:0 0;transition:opacity var(--motion-state),translate var(--motion-enter) var(--motion-settle)}
+  .hint:not(.relight) span:last-child,.hint.relight span:first-child{translate:0 3px}
+  #intro .go span[aria-hidden]{transition:translate var(--motion-state) var(--motion-settle)}
+  #intro .go:focus-visible span[aria-hidden]{translate:3px 0}
+  [dir=rtl] #intro .go:focus-visible span[aria-hidden]{translate:-3px 0}
+  :is(.letterBtn,.hint,.bar button,.close,.dockFallback button):active{scale:.98;translate:0 1px;transition-duration:var(--motion-press)}
+  #intro:not(.started) .tap:active,#intro .go:active{scale:.975;transition-duration:var(--motion-press)}
+}
+.modal{
+  visibility:hidden;opacity:0;pointer-events:none;
+  transition:opacity var(--motion-exit) ease,visibility 0s var(--motion-exit)
+}
+.modal.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity var(--motion-enter) var(--motion-ease)}
+.paper{
+  transform:translate(var(--paper-x,0),var(--paper-y,10px)) scale(.955);
+  transform-origin:var(--paper-origin,50% 50%);
+  transition:transform var(--motion-exit) var(--motion-ease)
+}
+.show .paper{transform:none;transition:transform var(--motion-route) var(--motion-settle)}
+@media(prefers-reduced-motion:no-preference){
+  .paper h2,.paper .sign{opacity:.72;transition:opacity var(--motion-exit)}
+  .show .paper h2,.show .paper .sign{opacity:1;transition:opacity var(--motion-enter) var(--motion-ease) 45ms}
+  .wishMsg{transform:scale(.98);transform-origin:50% 100%}
+  .wishMsg.vis{transform:none}
+}
+.wishMsg{translate:0 6px;transition:opacity var(--motion-exit),translate var(--motion-exit) var(--motion-ease),
+  transform var(--motion-exit) var(--motion-ease),visibility 0s var(--motion-exit)}
+.wishMsg.vis{translate:0 0;transition:opacity var(--motion-enter),translate var(--motion-enter) var(--motion-settle),
+  transform var(--motion-enter) var(--motion-settle)}
+.nogl{transition:opacity var(--motion-state) var(--motion-exit),visibility 0s var(--motion-exit)}
+.wishMsg.vis+.nogl{transition:opacity var(--motion-press),visibility 0s var(--motion-press)}
+@media(prefers-reduced-transparency:reduce){
+  #intro .tap,#intro .go{background:#fff;backdrop-filter:none}
+  .bar,.wishMsg{background:#13131d;backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  #intro .c{will-change:auto}
+  #navIn,#sjFlash{display:none}
+  #intro .tap:active,.letterBtn:active,.hint:active,.bar button:active{opacity:.8}
+  .paper,.wishMsg{transform:none;translate:none}
+  html.fromIntro #stage,html.fromIntro #fallback2d,html.bloomGo #stage,html.bloomGo #fallback2d,#bloomWrap{transform:none!important;filter:none!important}
+}
+@media(forced-colors:active){.bar button.on{outline:2px solid Highlight;outline-offset:-3px}}
 </style>
   <script type="module" crossorigin>(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var e=e=>typeof e==`string`,t=()=>{let e,t,n=new Promise((n,r)=>{e=n,t=r});return n.resolve=e,n.reject=t,n},n=e=>e==null?``:String(e),r=t=>e(t)&&/^[A-Za-z0-9_@.-]{1,128}$/.test(t)&&!t.includes(`..`)&&![`__proto__`,`constructor`,`prototype`].includes(t),i=e=>e?.callbackApi??e?.constructor?.callbackApi,a=(e,t,n)=>{e.forEach(e=>{t[e]&&(n[e]=t[e])})},o=/###/g,s=e=>e&&e.includes(`###`)?e.replace(o,`.`):e,c=e=>!e||typeof e!=`object`&&typeof e!=`function`,l=(t,n,r)=>{let i=e(n)?n.split(`.`):n,a=0;for(;a<i.length-1;){if(c(t))return{};let e=s(i[a]);!t[e]&&r&&(t[e]=new r),t=Object.prototype.hasOwnProperty.call(t,e)?t[e]:{},++a}return c(t)?{}:{obj:t,k:s(i[a])}},u=(e,t,n)=>{let{obj:r,k:i}=l(e,t,Object);if(r!==void 0&&!(Array.isArray(r)&&i===`length`)||t.length===1){r[i]=n;return}let a=t[t.length-1],o=t.slice(0,t.length-1),s=l(e,o,Object);for(;s.obj===void 0&&o.length;)a=`${o[o.length-1]}.${a}`,o=o.slice(0,o.length-1),s=l(e,o,Object),s?.obj&&s.obj[`${s.k}.${a}`]!==void 0&&(s.obj=void 0);s.obj[`${s.k}.${a}`]=n},d=(e,t,n,r)=>{let{obj:i,k:a}=l(e,t,Object);Object.prototype.hasOwnProperty.call(i,a)&&i[a]||(i[a]=[]),i[a].push(n)},f=(e,t)=>{let{obj:n,k:r}=l(e,t);if(n&&Object.prototype.hasOwnProperty.call(n,r))return n[r]},p=(e,t,n)=>{let r=f(e,n);return r===void 0?f(t,n):r},m=e=>typeof e!=`object`||!e||e instanceof String,h=(e,t,n)=>{for(let r in t)r!==`__proto__`&&r!==`constructor`&&(Object.prototype.hasOwnProperty.call(e,r)?m(e[r])||m(t[r])?n&&(e[r]=t[r]):h(e[r],t[r],n):e[r]=t[r]);return e},g=e=>e.replace(/[\-\[\]\/\{\}\(\)\*\+\?\.\\\^\$\|]/g,`\\$&`),_={"&":`&amp;`,"<":`&lt;`,">":`&gt;`,'"':`&quot;`,"'":`&#39;`},v=t=>e(t)?t.replace(/[&<>"']/g,e=>_[e]):t,y=class{constructor(e){this.capacity=e,this.regExpMap=new Map,this.regExpQueue=[]}getRegExp(e){let t=this.regExpMap.get(e);if(t!==void 0)return t;let n=new RegExp(e);return this.regExpQueue.length===this.capacity&&this.regExpMap.delete(this.regExpQueue.shift()),this.regExpMap.set(e,n),this.regExpQueue.push(e),n}},b=[` `,`,`,`?`,`!`,`;`],x=new y(20),S=(e,t,n)=>{t=t||``,n=n||``;let r=b.filter(e=>!t.includes(e)&&!n.includes(e));if(r.length===0)return!0;let i=x.getRegExp(`(${r.map(e=>e===`?`?`\\?`:e).join(`|`)})`),a=!i.test(e);if(!a){let t=e.indexOf(n);t>0&&!i.test(e.substring(0,t))&&(a=!0)}return a},C=(e,t,n=`.`)=>{if(!e)return;if(e[t]||!n)return Object.prototype.hasOwnProperty.call(e,t)?e[t]:void 0;let r=t.split(n),i=e;for(let e=0;e<r.length;){if(!i||typeof i!=`object`)return;let t,a=``;for(let o=e;o<r.length;++o)if(o!==e&&(a+=n),a+=r[o],t=i[a],typeof t!=`function`&&a!==`__proto__`||Object.prototype.hasOwnProperty.call(i,a)||(t=void 0),t!==void 0){if([`string`,`number`,`boolean`].includes(typeof t)&&o<r.length-1)continue;e+=o-e+1;break}i=t}return i},w=e=>e?.replace(/_/g,`-`),T={type:`logger`,log(e){this.output(`log`,e)},warn(e){this.output(`warn`,e)},error(e){this.output(`error`,e)},output(e,t){console?.[e]?.apply?.(console,t)}},E=class t{constructor(e,t={}){this.init(e,t)}init(e,t={}){this.prefix=t.prefix||`i18next:`,this.logger=e||T,this.options=t,this.debug=t.debug,this.seen=new Set}log(...e){return this.forward(e,`log`,``,!0)}warn(...e){return this.forward(e,`warn`,``,!0)}error(...e){return this.forward(e,`error`,``)}deprecate(...e){return this.forward(e,`warn`,`WARNING DEPRECATED: `,!0)}once(e,t,...n){return!this.debug||this.seen.has(e)||this.seen.size>=1e3?null:(this.seen.add(e),this[t](...n))}forward(t,n,r,i){return i&&!this.debug?null:(t=t.map(t=>e(t)?t.replace(/[\r\n\x00-\x1F\x7F]/g,` `):t),e(t[0])&&(t[0]=`${r}${this.prefix} ${t[0]}`),this.logger[n](t))}create(e){return new t(this.logger,{prefix:`${this.prefix}:${e}:`,...this.options})}clone(e){return e=e||this.options,e.prefix=e.prefix||this.prefix,new t(this.logger,e)}},D=new E,O=new WeakSet,k=class{constructor(){this.observers={}}on(e,t){return e.split(` `).forEach(e=>{this.observers[e]||(this.observers[e]=new Map);let n=this.observers[e].get(t)||0;this.observers[e].set(t,n+1)}),this}off(e,t){(typeof e==`string`?e.split(` `):[e]).forEach(e=>{this.observers[e]&&(t?(this.observers[e].delete(t),O.has(t)&&this.observers[e].forEach((n,r)=>{r.listener===t&&this.observers[e].delete(r)})):delete this.observers[e])})}once(e,t){let n=(...r)=>{this.off(e,n),t(...r)};return n.listener=t,O.add(t),this.on(e,n),this}emit(e,...t){this.observers[e]&&Array.from(this.observers[e].entries()).forEach(([e,n])=>{for(let r=0;r<n;r++)e(...t)}),this.observers[`*`]&&Array.from(this.observers[`*`].entries()).forEach(([n,r])=>{for(let i=0;i<r;i++)n(e,...t)})}},A=new WeakSet,j=(t,...n)=>{if(n.some(t=>!e(t)))throw TypeError(`${t}: pass language, namespace${t===`addResource`?` and key`:``} as separate strings; the dotted form ('en.translation.key') was removed in i18next v27`)},M=class extends k{constructor(e,t={ns:[`translation`],defaultNS:`translation`},n=D){super(),this.data=e||{},this.options=t,this.logger=n.create(`resourceStore`),this.options.keySeparator===void 0&&(this.options.keySeparator=`.`),this.options.ignoreJSONStructure===void 0&&(this.options.ignoreJSONStructure=!0)}addNamespaces(e){this.options.ns.includes(e)||this.options.ns.push(e)}removeNamespaces(e){let t=this.options.ns.indexOf(e);t>-1&&this.options.ns.splice(t,1)}getResource(t,n,r,i={}){let a=i.keySeparator===void 0?this.options.keySeparator:i.keySeparator,o=i.ignoreJSONStructure===void 0?this.options.ignoreJSONStructure:i.ignoreJSONStructure,s=[t,n];r&&(Array.isArray(r)?s.push(...r):e(r)&&a?s.push(...r.split(a)):s.push(r));let c=f(this.data,s);return c!=null||!o||!e(r)?c:C(this.data?.[t]?.[n],r,a)}addResource(e,t,n,r,i={silent:!1}){j(`addResource`,e,t,n);let a=i.keySeparator===void 0?this.options.keySeparator:i.keySeparator,o=[e,t];n&&(o=o.concat(a?n.split(a):n)),this.addNamespaces(t),u(this.data,o,r),i.silent||this.emit(`added`,e,t,n,r)}addResources(e,t,n,r={silent:!1}){j(`addResources`,e,t),Object.keys(n||{}).forEach(r=>{r!==`__proto__`&&r!==`constructor`&&this.addResource(e,t,r,n[r],{silent:!0})}),r.silent||this.emit(`added`,e,t,n)}addResourceBundle(e,t,n,r,i,a={silent:!1,skipCopy:!1}){j(`addResourceBundle`,e,t);let o=[e,t];this.addNamespaces(t);let s=f(this.data,o)||{};a.skipCopy||(n=JSON.parse(JSON.stringify(n))),r?h(s,n,i):s={...s,...n},u(this.data,o,s),a.silent||this.emit(`added`,e,t,n)}removeResourceBundle(e,t){this.hasResourceBundle(e,t)&&delete this.data[e][t],this.removeNamespaces(t),this.emit(`removed`,e,t)}hasResourceBundle(e,t){return this.getResource(e,t)!==void 0}getResourceBundle(e,t){return t||(t=this.options.defaultNS),this.getResource(e,t)}getDataByLanguage(e){return this.data[e]}hasLanguageSomeTranslations(e){let t=this.getDataByLanguage(e);return!!(t&&Object.keys(t)||[]).find(e=>{let n=t[e];return A.has(n)?!0:!n||Object.keys(n).length===0?!1:(typeof n==`object`&&A.add(n),!0)})}toJSON(){return this.data}},N=Symbol(`i18next/PATH_KEY`);function P(){let e=[],t=Object.create(null),n;return t.get=(r,i)=>(n?.revoke?.(),i===N?e:(e.push(i),n=Proxy.revocable(r,t),n.proxy)),Proxy.revocable(Object.create(null),t).proxy}function F(e,t){let{[N]:n}=e(P()),r=t?.keySeparator||`.`,i=t?.nsSeparator??`:`,a=t?.enableSelector===`strict`;if(n.length>1&&i){let e=t?.ns,o=a?Array.isArray(e)?e:e?[e]:null:Array.isArray(e)?e:null;if(o&&(a?o:o.length>1?o.slice(1):[]).includes(n[0]))return`${n[0]}${i}${n.slice(1).join(r)}`}return n.join(r)}var I=e=>e===0||typeof e==`bigint`&&!e,L=t=>!e(t)&&typeof t!=`boolean`&&typeof t!=`number`,R=class t extends k{constructor(e,t={}){super(),a([`resourceStore`,`languageUtils`,`pluralResolver`,`interpolator`,`backendConnector`,`i18nFormat`,`utils`,`postProcessors`],e,this),this.options=t,this.options.keySeparator===void 0&&(this.options.keySeparator=`.`),this.logger=(e.logger||D).create(`translator`),this.checkedLoadedFor={}}changeLanguage(e){e&&(this.language=e)}exists(e,t={interpolation:{}}){let n={...t};if(e==null)return!1;let r=this.resolve(e,n);if(r?.res===void 0)return!1;let i=L(r.res);return!(n.returnObjects===!1&&i)}extractFromKey(t,n){let r=n.nsSeparator===void 0?this.options.nsSeparator:n.nsSeparator;r===void 0&&(r=`:`);let i=n.keySeparator===void 0?this.options.keySeparator:n.keySeparator,a=n.ns||this.options.defaultNS||[],o=r&&t.includes(r),s=o&&!this.options.userDefinedKeySeparator&&!n.keySeparator&&!this.options.userDefinedNsSeparator&&!n.nsSeparator&&!S(t,r,i);if(o&&!s){let n=t.match(this.interpolator.nestingRegexp);if(n&&n.length>0)return{key:t,namespaces:e(a)?[a]:a};let o=t.split(r);(r!==i||r===i&&this.options.ns.includes(o[0]))&&(a=o.shift()),t=o.join(i===!1?r:i)}return{key:t,namespaces:e(a)?[a]:a}}translate(n,r,i){let a=typeof r==`object`?{...r}:r;if(typeof a!=`object`&&this.options.overloadTranslationOptionHandler&&(a=this.options.overloadTranslationOptionHandler(arguments)),typeof a==`object`&&(a={...a}),a||(a={}),n==null)return``;typeof n==`function`&&(n=F(n,{...this.options,...a})),Array.isArray(n)||(n=[String(n)]),n=n.map(e=>typeof e==`function`?F(e,{...this.options,...a}):String(e));let o=a.returnDetails===void 0?this.options.returnDetails:a.returnDetails,s=a.keySeparator===void 0?this.options.keySeparator:a.keySeparator,{key:c,namespaces:l}=this.extractFromKey(n[n.length-1],a),u=l[l.length-1],d=a.nsSeparator===void 0?this.options.nsSeparator:a.nsSeparator;d===void 0&&(d=`:`);let f=a.lng||this.language,p=a.appendNamespaceToCIMode||this.options.appendNamespaceToCIMode;if(f?.toLowerCase()===`cimode`)return p?o?{res:`${u}${d}${c}`,usedKey:c,exactUsedKey:c,usedLng:f,usedNS:u,usedParams:this.getUsedParamsDetails(a)}:`${u}${d}${c}`:o?{res:c,usedKey:c,exactUsedKey:c,usedLng:f,usedNS:u,usedParams:this.getUsedParamsDetails(a)}:c;let m=this.resolve(n,a),h=m?.res,g=m?.usedKey||c,_=m?.exactUsedKey||c,v=[`[object Number]`,`[object Function]`,`[object RegExp]`],y=a.joinArrays===void 0?this.options.joinArrays:a.joinArrays,b=!this.i18nFormat||this.i18nFormat.handleAsObject,x=a.count!==void 0&&!e(a.count),S=t.hasDefaultValue(a),C=x?this.pluralResolver.getSuffix(f,a.count,a):``,w=a.ordinal&&x?this.pluralResolver.getSuffix(f,a.count,{ordinal:!1}):``,T=x&&!a.ordinal&&I(a.count),E=this.options.pluralSeparator,D=a.defaultValue??(x?a[`defaultValue${a.ordinal?`${E}ordinal${E}`:E}other`]:void 0),O=a[`defaultValue${C}`]??a[`defaultValue${w}`]??D,k=(T?a[`defaultValue${E}zero`]:void 0)??O,A=h;b&&!h&&S&&(A=k);let j=L(A),M=Object.prototype.toString.apply(A),N=b&&A&&j&&!v.includes(M)&&!(e(y)&&Array.isArray(A)),P=N&&!a.returnObjects&&!this.options.returnObjects;if(P&&this.options.returnedObjectHandler){let e=this.options.returnedObjectHandler(g,A,{...a,ns:l});return o?(m.res=e,m.usedParams=this.getUsedParamsDetails(a),m):e}if(P&&this.logger.warn(`accessing an object - but returnObjects options is not enabled!`),N&&!P){if(s){let e=Array.isArray(A),t=e?[]:{},n=e?_:g;for(let e in A)if(Object.prototype.hasOwnProperty.call(A,e)){let r=`${n}${s}${e}`;t[e]=S&&!h?this.translate(r,{...a,defaultValue:L(k)?k[e]:void 0,joinArrays:!1,ns:l}):this.translate(r,{...a,joinArrays:!1,ns:l}),t[e]===r&&(t[e]=A[e])}h=t}}else if(b&&e(y)&&Array.isArray(h))h=h.join(y),h&&(h=this.extendTranslation(h,n,a,m,i));else{let e=!1,t=!1;P&&(h=void 0),!this.isValidLookup(h)&&S&&!(P&&L(k))&&(e=!0,h=k),!this.isValidLookup(h)&&!(e&&h===``)&&(t=!0,h=c);let r=(a.missingKeyNoValueFallbackToKey||this.options.missingKeyNoValueFallbackToKey)&&t?void 0:h,o=S&&k!==h&&this.options.updateMissing;if(!P&&(t||e||o)){if(this.logger.log(o?`updateKey`:`missingKey`,f,u,x&&!o?`${c}${this.pluralResolver.getSuffix(f,a.count,a)}`:c,o?k:h),s&&this.logger.debug){let e=this.resolve(c,{...a,keySeparator:!1});e&&e.res&&this.logger.warn(`Seems the loaded translations were in flat JSON format instead of nested. Either set keySeparator: false on init or make sure your translations are published in nested format.`)}let e=[],t=this.languageUtils.getFallbackCodes(this.options.fallbackLng,a.lng||this.language);if(this.options.saveMissingTo===`fallback`&&t&&t[0])for(let n=0;n<t.length;n++)e.push(t[n]);else this.options.saveMissingTo===`all`?e=this.languageUtils.toResolveHierarchy(a.lng||this.language):e.push(a.lng||this.language);let n=(e,t,n)=>{let i=S&&n!==h?n:r;this.options.missingKeyHandler?this.options.missingKeyHandler(e,u,t,i,o,a):this.backendConnector?.saveMissing&&this.backendConnector.saveMissing(e,u,t,i,o,a,void 0,this.utils?.hasLoadedNamespace),this.emit(`missingKey`,e,u,t,h)};this.options.saveMissing&&(this.options.saveMissingPlurals&&x?e.forEach(e=>{let t=this.pluralResolver.getSuffixes(e,a),r=a[`defaultValue${E}zero`];T&&r!=null&&!t.includes(`${E}zero`)&&t.push(`${E}zero`),t.forEach(t=>{n([e],c+t,a[`defaultValue${t}`]??(t===C?O:D)??k)})}):n(e,c,k))}h=this.extendTranslation(h,n,a,m,i),t&&h===c&&this.options.appendNamespaceToMissingKey&&(h=`${u}${d}${c}`),(t||e)&&this.options.parseMissingKeyHandler&&(h=this.options.parseMissingKeyHandler(this.options.appendNamespaceToMissingKey?`${u}${d}${c}`:c,e?h:void 0,a))}return o?(m.res=h,m.usedParams=this.getUsedParamsDetails(a),m):h}extendTranslation(t,n,r,i,a){if(this.i18nFormat?.parse)t=this.i18nFormat.parse(t,{...this.options.interpolation.defaultVariables,...r},r.lng||this.language||i.usedLng,i.usedNS,i.usedKey,{resolved:i});else if(!r.skipInterpolation){r.interpolation&&this.interpolator.init({...r,interpolation:{...this.options.interpolation,...r.interpolation}});let o=e(t)&&(r?.interpolation?.skipOnVariables===void 0?this.options.interpolation.skipOnVariables:r.interpolation.skipOnVariables),s;if(o){let e=t.includes(this.interpolator.nestingPrefixText)?t.match(this.interpolator.nestingRegexp):null;s=e&&e.length}let c=r.replace&&!e(r.replace)?r.replace:r;if(this.options.interpolation.defaultVariables&&(c={...this.options.interpolation.defaultVariables,...c}),t=this.interpolator.interpolate(t,c,r.lng||this.language||i.usedLng,r),o){let e=t.includes(this.interpolator.nestingPrefixText)?t.match(this.interpolator.nestingRegexp):null,n=e&&e.length;s<n&&(r.nest=!1)}!r.lng&&i&&i.res&&(r.lng=this.language||i.usedLng),r.nest!==!1&&(t=this.interpolator.nest(t,(...e)=>a?.[0]===e[0]&&!r.context?(this.logger.warn(`It seems you are nesting recursively key: ${e[0]} in key: ${n[0]}`),null):this.translate(...e,n),r)),r.interpolation&&this.interpolator.reset()}let o=r.postProcess||this.options.postProcess,s=e(o)?[o]:o;if(t!=null&&s?.length&&r.applyPostProcessor!==!1){let e=this.options?.postProcessPassResolved?{i18nResolved:{...i,usedParams:this.getUsedParamsDetails(r)},...r}:r;s.forEach(r=>{let i=this.postProcessors?.[r];i?t=i.process(t,n,e,this)??t:this.logger.once(`postProcess:${r}`,`warn`,`postProcess: '${r}' is not registered on this i18next instance; call use() with it on this instance`)})}return t}resolve(t,n={}){let r,i,a,o,s;return e(t)&&(t=[t]),Array.isArray(t)&&(t=t.map(e=>typeof e==`function`?F(e,{...this.options,...n}):e)),t.forEach(t=>{if(this.isValidLookup(r))return;let c=this.extractFromKey(t,n),l=c.key;i=l;let u=c.namespaces;this.options.fallbackNS&&(u=u.concat(this.options.fallbackNS));let d=n.count!==void 0&&!e(n.count),f=d&&!n.ordinal&&I(n.count),p=n.context!==void 0&&(e(n.context)||typeof n.context==`number`)&&n.context!==``,m=n.lngs?n.lngs:this.languageUtils.toResolveHierarchy(n.lng||this.language,n.fallbackLng);u.forEach(e=>{this.isValidLookup(r)||(s=e,!this.checkedLoadedFor[`${m[0]}-${e}`]&&this.utils?.hasLoadedNamespace&&!this.utils?.hasLoadedNamespace(s)&&(this.checkedLoadedFor[`${m[0]}-${e}`]=!0,this.logger.warn(`key "${i}" for languages "${m.join(`, `)}" won't get resolved as namespace "${s}" was not yet loaded`,`This means something IS WRONG in your setup. You access the t function before i18next.init / i18next.loadNamespace / i18next.changeLanguage was done. Wait for the callback or Promise to resolve before accessing it!!!`)),m.forEach(t=>{if(this.isValidLookup(r))return;o=t;let i=[l];if(this.i18nFormat?.addLookupKeys)this.i18nFormat.addLookupKeys(i,l,t,e,n);else{let e;d&&(e=this.pluralResolver.getSuffix(t,n.count,n));let r=`${this.options.pluralSeparator}zero`,a=`${this.options.pluralSeparator}ordinal${this.options.pluralSeparator}`;if(d&&(n.ordinal&&e.startsWith(a)&&i.push(l+e.replace(a,this.options.pluralSeparator)),i.push(l+e),f&&i.push(l+r)),p){let t=`${l}${this.options.contextSeparator||`_`}${n.context}`;i.push(t),d&&(n.ordinal&&e.startsWith(a)&&i.push(t+e.replace(a,this.options.pluralSeparator)),i.push(t+e),f&&i.push(t+r))}if(d){let t=`${n.ordinal?a:this.options.pluralSeparator}other`;e!==t&&(p&&i.unshift(`${l}${this.options.contextSeparator||`_`}${n.context}${t}`),i.unshift(l+t))}}let s;for(;s=i.pop();)this.isValidLookup(r)||(a=s,r=this.getResource(t,e,s,n))}))})}),{res:r,usedKey:i,exactUsedKey:a,usedLng:o,usedNS:s}}isValidLookup(e){return e!==void 0&&!(!this.options.returnNull&&e===null)&&!(!this.options.returnEmptyString&&e===``)}getResource(e,t,n,r={}){return this.i18nFormat?.getResource?this.i18nFormat.getResource(e,t,n,r):this.resourceStore.getResource(e,t,n,r)}getUsedParamsDetails(t={}){let n=[`defaultValue`,`ordinal`,`context`,`replace`,`lng`,`lngs`,`fallbackLng`,`ns`,`keySeparator`,`nsSeparator`,`returnObjects`,`returnDetails`,`joinArrays`,`postProcess`,`interpolation`],r=t.replace&&!e(t.replace),i=r?t.replace:t;if(r&&t.count!==void 0&&(i={...i,count:t.count}),this.options.interpolation.defaultVariables&&(i={...this.options.interpolation.defaultVariables,...i}),!r){i={...i};for(let e of n)delete i[e]}return i}static hasDefaultValue(e){for(let t in e)if(Object.prototype.hasOwnProperty.call(e,t)&&t.startsWith(`defaultValue`)&&e[t]!==void 0)return!0;return!1}},z=class{constructor(e,t=D){this.options=e,this.supportedLngs=this.options.supportedLngs||!1,this.logger=t.create(`languageUtils`),this.resolveHierarchyCache={},this.formattedCodes=new Map}clearCache(){this.resolveHierarchyCache={},this.formattedCodes.clear()}getScriptPartFromCode(e){if(e=w(e),!e||!e.includes(`-`))return null;let t=e.split(`-`);return t.length===2||(t.pop(),t[t.length-1].toLowerCase()===`x`)?null:this.formatLanguageCode(t.join(`-`))}getLanguagePartFromCode(e){if(e=w(e),!e)return e;if(!e.includes(`-`))return this.formatLanguageCode(e);let t=e.split(`-`);return this.formatLanguageCode(t[0])}formatLanguageCode(t){if(!e(t))return t;let n=this.formattedCodes.get(t);return n===void 0&&(n=this.formatUncached(t),this.formattedCodes.size>=1e3&&this.formattedCodes.clear(),this.formattedCodes.set(t,n)),n}formatUncached(e){let t=e.includes(`-`);if(t||this.options.cleanCode!==!1){let n;try{n=Intl.getCanonicalLocales(e)[0]}catch{}if(n&&(t||n.toLowerCase()===e.toLowerCase()))return this.options.lowerCaseLng?n.toLowerCase():n;if(n)return e.toLowerCase()}return this.options.lowerCaseLng||this.options.cleanCode&&!t?e.toLowerCase():e}isSupportedCode(e){if((this.options.load===`languageOnly`||this.options.nonExplicitSupportedLngs)&&(e=this.getLanguagePartFromCode(e)),!this.supportedLngs||!this.supportedLngs.length)return!0;if(!Array.isArray(this.supportedLngs))return this.supportedLngs.includes(e);let t=this.formatLanguageCode(e);return this.supportedLngs.some(e=>this.formatLanguageCode(e)===t)}getBestMatchFromCodes(e){if(!e)return null;let t;return e.forEach(e=>{if(t)return;let n=this.formatLanguageCode(e);(!this.options.supportedLngs||this.isSupportedCode(n))&&(t=n)}),!t&&this.options.supportedLngs&&e.forEach(e=>{if(t)return;let n=this.getScriptPartFromCode(e);if(this.isSupportedCode(n))return t=n;let r=this.getLanguagePartFromCode(e);if(this.isSupportedCode(r))return t=r;t=this.options.supportedLngs.map(e=>this.formatLanguageCode(e)).find(e=>e===r?!0:!e.includes(`-`)&&!r.includes(`-`)?!1:!(!e.includes(`-`)||r.includes(`-`)||e.slice(0,e.indexOf(`-`))!==r))}),t||(t=this.getFallbackCodes(this.options.fallbackLng)[0]),t}getFallbackCodes(t,n){if(!t)return[];if(typeof t==`function`&&(t=t(n)),e(t)&&(t=[t]),Array.isArray(t))return t;let r=e=>Object.prototype.hasOwnProperty.call(t,e)?t[e]:void 0;if(!n)return r(`default`)||[];let i=r(n);return i||(i=r(this.getScriptPartFromCode(n))),i||(i=r(this.formatLanguageCode(n))),i||(i=r(this.getLanguagePartFromCode(n))),i||(i=r(`default`)),i||[]}toResolveHierarchy(t,n){let r=this.options.fallbackLng,i=Array.isArray(r)?r.join(`|`):r;i!==this._cachedFallbackLng&&(this.resolveHierarchyCache={},this._cachedFallbackLng=i);let a=n===void 0||n===!1||e(n),o=n===void 0&&typeof this.options.fallbackLng==`function`,s=e(t)&&a&&!o,c=null;if(s){let e;e=n===void 0?`undefined`:n===!1?`boolean:false`:`string:${n}`,c=`${t.length}:${t}|${e}`}if(c!==null){let e=this.resolveHierarchyCache[c];if(e!==void 0)return e.slice()}let l=this.getFallbackCodes((n===!1?[]:n)||this.options.fallbackLng||[],t),u=[],d=e=>{e&&(this.isSupportedCode(e)?u.push(e):this.logger.warn(`rejecting language code not found in supportedLngs: ${e}`))};return e(t)&&(t.includes(`-`)||t.includes(`_`))?(this.options.load!==`languageOnly`&&d(this.formatLanguageCode(t)),this.options.load!==`languageOnly`&&this.options.load!==`currentOnly`&&d(this.getScriptPartFromCode(t)),this.options.load!==`currentOnly`&&d(this.getLanguagePartFromCode(t))):e(t)&&d(this.formatLanguageCode(t)),l.forEach(e=>{let t=this.formatLanguageCode(e);u.includes(t)||d(t)}),c===null?u:(Object.keys(this.resolveHierarchyCache).length>=1e3&&(this.resolveHierarchyCache={}),this.resolveHierarchyCache[c]=u,u.slice())}},ee={zero:0,one:1,two:2,few:3,many:4,other:5},B={select:e=>e===1?`one`:`other`,resolvedOptions:()=>({pluralCategories:[`one`,`other`]})},te=class{constructor(e,t={},n=D){this.languageUtils=e,this.options=t,this.logger=n.create(`pluralResolver`),this.pluralRulesCache={}}clearCache(){this.pluralRulesCache={}}getRule(e,t={}){let n=w(e===`dev`?`en`:e),r=t.ordinal?`ordinal`:`cardinal`,i=JSON.stringify({cleanedCode:n,type:r});if(i in this.pluralRulesCache)return this.pluralRulesCache[i];let a;try{a=new Intl.PluralRules(n,{type:r})}catch{if(typeof Intl>`u`)return this.logger.error(`No Intl support, please use an Intl polyfill!`),B;if(!e.match(/-|_/))return B;let n=this.languageUtils.getLanguagePartFromCode(e);a=this.getRule(n,t)}return Object.keys(this.pluralRulesCache).length>=1e3&&(this.pluralRulesCache={}),this.pluralRulesCache[i]=a,a}needsPlural(e,t={}){let n=this.getRule(e,t);return n||(n=this.getRule(`dev`,t)),n?.resolvedOptions().pluralCategories.length>1}getPluralFormsOfKey(e,t,n={}){return this.getSuffixes(e,n).map(e=>`${t}${e}`)}getSuffixes(e,t={}){let n=this.getRule(e,t);return n||(n=this.getRule(`dev`,t)),n?n.resolvedOptions().pluralCategories.sort((e,t)=>ee[e]-ee[t]).map(e=>`${this.options.prepend}${t.ordinal?`ordinal${this.options.prepend}`:``}${e}`):[]}getSuffix(e,t,n={}){let r=this.getRule(e,n);if(r){let e=typeof t==`bigint`?Number(t):t;return`${this.options.prepend}${n.ordinal?`ordinal${this.options.prepend}`:``}${r.select(e)}`}return this.logger.warn(`no plural rule found for: ${e}`),this.getSuffix(`dev`,t,n)}},V=(t,n,r,i=`.`,a=!0)=>{let o=p(t,n,r);return o==null&&a&&e(r)&&(o=C(t,r,i),o===void 0&&(o=C(n,r,i))),o},H=e=>n(e).replace(/["'\\&<>\u0000-\u001f]/g,e=>`\\u${e.charCodeAt(0).toString(16).padStart(4,`0`)}`),ne=class{constructor(e={},t=D){this.logger=t.create(`interpolator`),this.options=e,this.format=e?.interpolation?.format||(e=>e),this.init(e)}init(e={}){e.interpolation||(e.interpolation={escapeValue:!0});let{escape:t,escapeValue:n,useRawValueToEscape:r,prefix:i,suffix:a,formatSeparator:o,unescapeSuffix:s,unescapePrefix:c,nestingPrefix:l,nestingSuffix:u,nestingOptionsSeparator:d,maxReplaces:f,alwaysFormat:p}=e.interpolation;this.escape=t===void 0?v:t,this.escapeValue=n===void 0||n,this.useRawValueToEscape=r!==void 0&&r,this.prefix=i?g(i):`{{`,this.suffix=a?g(a):`}}`,this.formatSeparator=o||`,`,this.unescapePrefix=s?``:c?g(c):`-`,this.unescapeSuffix=this.unescapePrefix?``:s?g(s):``,this.prefixText=i||`{{`,this.nestingPrefixText=l||`$t(`,this.nestingPrefix=g(l||`$t(`),this.nestingSuffix=g(u||`)`),this.nestingOptionsSeparator=d||`,`,this.maxReplaces=f||1e3,this.alwaysFormat=p!==void 0&&p,this.resetRegExp()}reset(){this.options&&this.init(this.options)}resetRegExp(){let e=(e,t)=>e?.source===t?(e.lastIndex=0,e):new RegExp(t,`g`);this.regexp=e(this.regexp,`${this.prefix}(.+?)${this.suffix}`),this.regexpUnescape=e(this.regexpUnescape,`${this.prefix}${this.unescapePrefix}(.+?)${this.unescapeSuffix}${this.suffix}`),this.nestingRegexp=e(this.nestingRegexp,`${this.nestingPrefix}((?:[^()"']|"[^"]*"|'[^']*'|\\((?:[^()"']|"[^"]*"|'[^']*')*\\))*?)${this.nestingSuffix}`)}interpolate(t,r,i,a,o){let s,c,l,u=t,d=this.options&&this.options.interpolation&&this.options.interpolation.defaultVariables||{},f=e=>{if(!e.includes(this.formatSeparator)){let t=V(r,d,e,this.options.keySeparator,this.options.ignoreJSONStructure);return this.alwaysFormat?this.format(t,void 0,i,{...a,...r,interpolationkey:e}):t}let t=e.split(this.formatSeparator),n=t.shift().trim(),o=t.join(this.formatSeparator).trim();return this.format(V(r,d,n,this.options.keySeparator,this.options.ignoreJSONStructure),o,i,{...a,...r,interpolationkey:n})};this.resetRegExp(),typeof t==`string`&&/\$t\([^)]*\{[^}]*\{\{-/.test(t)&&this.logger.warn(`nesting options string contains a variable inserted unescaped with {{- }}: if its value is attacker-controlled it can inject additional nesting options (e.g. redirect lng/ns). Use {{var}} there, which is escaped for the options, or sanitise untrusted input before passing it to t().`);let p=a?.missingInterpolationHandler||this.options.missingInterpolationHandler,m=a?.interpolation?.skipOnVariables===void 0?this.options.interpolation.skipOnVariables:a.interpolation.skipOnVariables;if(e(t)&&!t.includes(this.prefixText))return t;if(!o&&(o=e=>this.escapeValue?this.escape(e):e,e(t)&&t.includes(this.nestingPrefixText))){let e=new RegExp(this.nestingRegexp),n=RegExp(`${g(this.nestingOptionsSeparator)}[ ]*{`),s=``,c=0,l;for(;l=e.exec(t);){let e=l.index+this.nestingPrefixText.length,u=n.exec(l[1]),d=u?e+u.index+u[0].length-1:-1,f=e+l[1].lastIndexOf(`}`)+1;d!==-1&&f>d&&!t.startsWith(this.prefixText,d)&&(s+=this.interpolate(t.slice(c,d),r,i,a,o)+t.slice(d,f),c=f)}if(c)return s+this.interpolate(t.slice(c),r,i,a,o)}let h=[{regex:this.regexpUnescape,safeValue:e=>e},{regex:this.regexp,safeValue:o}],_=[],v=0;return h.forEach(r=>{for(l=0;s=r.regex.exec(t);){let i=s.index-v,o=_.find(([e,t])=>i>=e&&i<t);if(o){r.regex.lastIndex=o[1]+v;continue}let d=s[1].trim();if(c=f(d),c===void 0){if(typeof p==`function`){let n=p(t,s,a);c=e(n)?n:``}else if(a&&Object.prototype.hasOwnProperty.call(a,d.split(this.formatSeparator)[0].trim()))c=``;else if(m){this.logger.debug&&this.logger.once(`${u}\u0000${s[0]}`,`warn`,`missed to pass in variable ${d} for interpolating ${u}`),c=s[0];continue}else this.logger.warn(`missed to pass in variable ${d} for interpolating ${t}`),c=``}else!e(c)&&!this.useRawValueToEscape&&(c=n(c));let h=n(r.safeValue(c));if(t=t.slice(0,s.index)+h+t.slice(s.index+s[0].length),m?(r.regex===this.regexpUnescape?_.push([s.index,s.index+h.length]):v+=h.length-s[0].length,r.regex.lastIndex+=h.length,r.regex.lastIndex-=s[0].length):r.regex.lastIndex=0,l++,l>=this.maxReplaces)break}}),t}nest(t,r,i={}){let a,o,s,c=(e,t)=>{let n=this.nestingOptionsSeparator;if(!e.includes(n))return e;let r=e.split(RegExp(`${g(n)}[ ]*{`)),a=`{${r[1]}`;e=r[0];let o,c=e=>{o=this.interpolate(a,t,i.lng,i,e);let n=o.match(/'/g),r=o.match(/"/g);return((n?.length??0)%2==0&&!r||(r?.length??0)%2!=0)&&(o=o.replace(/'/g,`"`)),JSON.parse(o)};try{let e=c(H),n=this.escapeValue?Object.keys(e).filter(e=>e.startsWith(`defaultValue`)||e===`joinArrays`):[];if(n.length){let t=c(e=>H(this.escape(e)));n.forEach(n=>{e[n]=t[n]})}s=t?{...t,...e}:e}catch(t){return this.logger.warn(`failed parsing options string in nesting for key ${e}`,t),`${e}${n}${o}`}return s.defaultValue&&s.defaultValue.includes(this.prefix)&&delete s.defaultValue,e};if(e(t)&&!t.includes(this.nestingPrefixText))return t;let l=new RegExp(this.nestingRegexp),u=``,d=0;for(;a=l.exec(t);){let f=[];s={...i},s=s.replace&&!e(s.replace)?s.replace:s,s.applyPostProcessor=!1,delete s.defaultValue;let p=/{.*}/s.test(a[1])?a[1].lastIndexOf(`}`)+1:a[1].indexOf(this.formatSeparator);if(p!==-1&&(f=a[1].slice(p).split(this.formatSeparator).map(e=>e.trim()).filter(Boolean),a[1]=a[1].slice(0,p)),o=r(c.call(this,a[1].trim(),s),s),o&&a[0]===t&&!e(o))return o;e(o)||(o=n(o)),o||(this.logger.warn(`missed to resolve ${a[1]} for nesting ${t}`),o=``),f.length&&(o=f.reduce((e,t)=>this.format(e,t,i.lng,{...i,interpolationkey:a[1].trim()}),o.trim())),u+=t.slice(d,a.index)+n(o),d=l.lastIndex,this.regexp.lastIndex=0}return d?u+t.slice(d):t}},U=e=>{let t=e.toLowerCase().trim(),n={};if(e.includes(`(`)){let r=e.split(`(`);t=r[0].toLowerCase().trim();let i=r[1].slice(0,-1);t===`currency`&&!i.includes(`:`)?n.currency||(n.currency=i.trim()):t===`relativetime`&&!i.includes(`:`)?n.range||(n.range=i.trim()):i.split(`;`).forEach(e=>{if(e){let[t,...r]=e.split(`:`),i=r.join(`:`).trim().replace(/^'+|'+$/g,``),a=t.trim();n[a]||(n[a]=i),i===`false`&&(n[a]=!1),i===`true`&&(n[a]=!0),!isNaN(i)&&i.trim()!==``&&(n[a]=parseInt(i,10))}})}return{formatName:t,formatOptions:n}},re=1e3,W=e=>{let t=new Map;return(n,r,i)=>{let a=i;i&&i.interpolationkey&&i.formatParams&&i.formatParams[i.interpolationkey]&&i[i.interpolationkey]&&(a={...a,[i.interpolationkey]:void 0});let o;try{o=r+JSON.stringify(a)}catch{return e(w(r),i)(n)}let s=t.get(o);return s||(s=e(w(r),i),t.size>=re&&t.delete(t.keys().next().value),t.set(o,s)),s(n)}},G=e=>(t,n,r)=>e(w(n),r)(t),K=class{constructor(e={}){this.logger=D.create(`formatter`),this.options=e,this.init(e)}init(e,t={interpolation:{}}){e?.logger?.create&&(this.logger=e.logger.create(`formatter`)),this.formatSeparator=t.interpolation.formatSeparator||`,`;let n=t.cacheInBuiltFormats?W:G;this.formats={number:n((e,t)=>{let n=new Intl.NumberFormat(e,{...t});return e=>n.format(e)}),currency:n((e,t)=>{let n=new Intl.NumberFormat(e,{...t,style:`currency`});return e=>n.format(e)}),datetime:n((e,t)=>{let n=new Intl.DateTimeFormat(e,{...t});return e=>n.format(e)}),relativetime:n((e,t)=>{let n=new Intl.RelativeTimeFormat(e,{...t});return e=>n.format(e,t.range||`day`)}),list:n((e,t)=>{let n=new Intl.ListFormat(e,{...t});return e=>n.format(e)})}}add(e,t){this.formats[e.toLowerCase().trim()]=t}addCached(e,t){this.formats[e.toLowerCase().trim()]=W(t)}format(e,t,n,r={}){if(!t||e==null)return e;let i=t.split(this.formatSeparator),a=[];for(let e=0;e<i.length;e++){let t=i[e];for(;t.indexOf(`(`)>-1&&!t.includes(`)`)&&e+1<i.length;)t=`${t}${this.formatSeparator}${i[++e]}`;a.push(t)}return a.reduce((e,t)=>{let{formatName:i,formatOptions:a}=U(t);if(this.formats[i]){let t=e;try{let o=r?.formatParams?.[r.interpolationkey]||{},s=o.locale||o.lng||r.locale||r.lng||n;t=this.formats[i](e,s,{...a,...r,...o})}catch(e){this.logger.warn(e)}return t}return this.logger.warn(`there was no format function for ${i}`),e},e)}},ie=1e3,ae=(e,t)=>{e.pending[t]!==void 0&&(delete e.pending[t],e.pendingCount--)},oe=class extends k{constructor(e,t,n,r={}){super(),this.backend=e,this.store=t,this.services=n,this.languageUtils=n.languageUtils,this.options=r,this.logger=(n.logger||D).create(`backendConnector`),this.waitingReads=[],this.maxParallelReads=r.maxParallelReads||10,this.readingCalls=0,this.maxRetries=r.maxRetries>=0?r.maxRetries:5,this.retryTimeout=r.retryTimeout>=1?r.retryTimeout:350,this.state={},this.failed=new Set,this.queue=[],this.backend?.init?.(n,r.backend,r),this.callbackApi=i(this.backend),this.backend&&this.callbackApi===void 0&&(this.backend.read||this.backend.create)&&this.logger.deprecate(`backend: set callbackApi to declare the calling convention (true: read(language, namespace, callback) and create(languages, namespace, key, fallbackValue, callback, options); false: both return a promise or a value); guessing it from the number of parameters is deprecated`)}queueLoad(e,t,n,r){let i={},a={},o={},s={};return e.forEach(e=>{let r=!0;t.forEach(t=>{let o=`${e}|${t}`;!n.reload&&this.store.hasResourceBundle(e,t)?this.state[o]=2:!n.reload&&this.state[o]<0||(this.state[o]===1?a[o]===void 0&&(a[o]=!0):(this.state[o]=1,r=!1,a[o]===void 0&&(a[o]=!0),i[o]===void 0&&(i[o]=!0),s[t]===void 0&&(s[t]=!0)))}),r||(o[e]=!0)}),(Object.keys(i).length||Object.keys(a).length)&&this.queue.push({pending:a,pendingCount:Object.keys(a).length,loaded:{},errors:[],callback:r}),{toLoad:Object.keys(i),pending:Object.keys(a),toLoadLanguages:Object.keys(o),toLoadNamespaces:Object.keys(s)}}loaded(e,t,n){let r=e.split(`|`),i=r[0],a=r[1];if(t&&this.emit(`failedLoading`,i,a,t),!t&&n&&this.store.addResourceBundle(i,a,n,void 0,void 0,{skipCopy:!0}),this.state[e]=t?-1:2,t&&n&&(this.state[e]=0),this.failed.delete(e),t&&(this.failed.add(e),this.failed.size>ie)){let e=this.failed.values().next().value;this.failed.delete(e),this.state[e]<1&&delete this.state[e]}let o={},s=[];if(this.queue.forEach(n=>{if(d(n.loaded,[i],a),ae(n,e),t&&n.errors.push(t),n.pendingCount===0&&!n.done){Object.keys(n.loaded).forEach(e=>{Object.prototype.hasOwnProperty.call(o,e)||(o[e]={});let t=n.loaded[e];t.length&&t.forEach(t=>{o[e][t]===void 0&&(o[e][t]=!0)})}),n.done=!0;try{n.errors.length?n.callback(n.errors):n.callback()}catch(e){s.push(e)}}}),this.queue=this.queue.filter(e=>!e.done),this.emit(`loaded`,o),s.length)throw s[0]}read(e,t,n,r=0,i=this.retryTimeout,a){if(!e.length)return a(null,{});if(this.readingCalls>=this.maxParallelReads){this.waitingReads.push({lng:e,ns:t,fcName:n,tried:r,wait:i,callback:a});return}this.readingCalls++;let o=(o,s)=>{if(this.readingCalls--,this.waitingReads.length>0){let e=this.waitingReads.shift();this.read(e.lng,e.ns,e.fcName,e.tried,e.wait,e.callback)}o&&s&&r<this.maxRetries?setTimeout(()=>{this.read(e,t,n,r+1,i*2,a)},i):a(o,s)},s=this.backend[n].bind(this.backend);if(this.callbackApi===!1||this.callbackApi===void 0&&s.length===2){let n;try{n=s(e,t)}catch(e){o(e);return}n&&typeof n.then==`function`?n.then(e=>o(null,e),o):o(null,n)}else return s(e,t,o)}prepareLoading(t,n,r={},i){if(!this.backend)return this.logger.warn(`No backend was added via i18next.use. Will not load resources.`),i&&i();e(t)&&(t=this.languageUtils.toResolveHierarchy(t)),e(n)&&(n=[n]);let a=this.queueLoad(t,n,r,i);if(!a.toLoad.length)return a.pending.length||i(),null;a.toLoad.forEach(e=>{this.loadOne(e)})}load(e,t,n){this.prepareLoading(e,t,{},n)}reload(e,t,n){this.prepareLoading(e,t,{reload:!0},n)}loadOne(e,t=``){let n=e.split(`|`),r=n[0],i=n[1];this.read(r,i,`read`,void 0,void 0,(n,a)=>{n&&this.logger.warn(`${t}loading namespace ${i} for language ${r} failed`,n),!n&&a&&this.logger.log(`${t}loaded namespace ${i} for language ${r}`,a),this.loaded(e,n,a)})}saveMissing(e,t,n,r,i,a={},o=()=>{},s=this.newestCloneHasLoadedNamespace||this.services?.utils?.hasLoadedNamespace){if(s&&!s(t))this.logger.warn(`did not save key "${n}" as the namespace "${t}" was not yet loaded`,`This means something IS WRONG in your setup. You access the t function before i18next.init / i18next.loadNamespace / i18next.changeLanguage was done. Wait for the callback or Promise to resolve before accessing it!!!`);else if(n!=null&&n!==``){if(this.backend?.create){let s={...a,isUpdate:i},c=this.backend.create.bind(this.backend);if(this.callbackApi===!1||this.callbackApi===void 0&&c.length<6)try{let i;i=this.callbackApi===!1||c.length===5?c(e,t,n,r,s):c(e,t,n,r),i&&typeof i.then==`function`?i.then(e=>o(null,e)).catch(o):o(null,i)}catch(e){o(e)}else c(e,t,n,r,o,s)}e&&e[0]&&this.store.addResource(e[0],t,n,r)}}},q=()=>({debug:!1,initAsync:!0,ns:[`translation`],defaultNS:[`translation`],fallbackLng:!1,fallbackNS:!1,supportedLngs:!1,nonExplicitSupportedLngs:!1,load:`all`,preload:!1,keySeparator:`.`,nsSeparator:`:`,pluralSeparator:`_`,contextSeparator:`_`,enableSelector:!1,partialBundledLanguages:!1,saveMissing:!1,updateMissing:!1,saveMissingTo:`fallback`,saveMissingPlurals:!0,missingKeyHandler:!1,missingInterpolationHandler:!1,postProcess:!1,postProcessPassResolved:!1,returnNull:!1,returnEmptyString:!1,returnObjects:!1,joinArrays:!1,returnedObjectHandler:!1,parseMissingKeyHandler:!1,appendNamespaceToMissingKey:!1,appendNamespaceToCIMode:!1,overloadTranslationOptionHandler:t=>{let n={};if(typeof t[1]==`object`&&(n=t[1]),e(t[1])&&(n.defaultValue=t[1]),e(t[2])&&(n.tDescription=t[2]),typeof t[2]==`object`||typeof t[3]==`object`){let e=t[3]||t[2];Object.keys(e).forEach(t=>{n[t]=e[t]})}return n},interpolation:{escapeValue:!0,prefix:`{{`,suffix:`}}`,formatSeparator:`,`,unescapePrefix:`-`,nestingPrefix:`$t(`,nestingSuffix:`)`,nestingOptionsSeparator:`,`,maxReplaces:1e3,skipOnVariables:!0},cacheInBuiltFormats:!0}),se=t=>(e(t.ns)&&(t.ns=[t.ns]),e(t.fallbackLng)&&(t.fallbackLng=[t.fallbackLng]),e(t.fallbackNS)&&(t.fallbackNS=[t.fallbackNS]),t.supportedLngs&&!t.supportedLngs.includes(`cimode`)&&(t.supportedLngs=t.supportedLngs.concat([`cimode`])),t),J=()=>{},ce=e=>{let t=q(),n={...t,...e};return n.interpolation={...t.interpolation,...e.interpolation},typeof n.overloadTranslationOptionHandler!=`function`&&(n.overloadTranslationOptionHandler=t.overloadTranslationOptionHandler),n},le=t=>{let n=[].concat(t.supportedLngs||[],t.preload||[]);n.push(...Object.keys(t.resources||{}));let r=t.fallbackLng;return e(r)||Array.isArray(r)?n.push(...[].concat(r)):r&&typeof r==`object`&&Object.keys(r).forEach(e=>{e!=="default"&&n.push(e),n.push(...[].concat(r[e]))}),n},ue=(t,n)=>!e(n)||r(n)||t.configuredLngs?.has(n)?!1:(t.logger.once(`lng:${n}`,`warn`,`refused the language code '${n.slice(0,64)}' from lng, changeLanguage(), the language detector or loadLanguages(): it is not configured and has other characters than letters, digits, '-', '_', '@' and '.' (or '..', or more than 128). List it in supportedLngs to use it`),!0),de=e=>{Object.getOwnPropertyNames(Object.getPrototypeOf(e)).forEach(t=>{typeof e[t]==`function`&&(e[t]=e[t].bind(e))})},Y=class n extends k{constructor(e={},t){if(super(),this.userOptions=se(e),this.options=ce(this.userOptions),this.services={postProcessors:Object.create(null)},this.logger=new E(null,this.options),this.modules={external:[]},de(this),t&&!this.isInitialized&&!e.isClone){if(!this.userOptions.initAsync)return this.init(e,t),this;setTimeout(()=>{this.init(e,t)},0)}}init(n={},r){this.isInitializing=!0,typeof n==`function`&&(r=n,n={}),n.defaultNS==null&&n.ns&&(e(n.ns)?n.defaultNS=n.ns:n.ns.includes(`translation`)||(n.defaultNS=n.ns[0])),se(n);let a={...this.userOptions,...n};this.options=ce({...this.options,...n}),a.keySeparator!==void 0&&(this.options.userDefinedKeySeparator=a.keySeparator),a.nsSeparator!==void 0&&(this.options.userDefinedNsSeparator=a.nsSeparator),this.options.isClone||(this.configuredLngs=new Set([...this.configuredLngs||[],...le(a)]));let o=e=>e?typeof e==`function`?new e:e:null;if(!this.options.isClone){this.logger.init(o(this.modules.logger),this.options);let{logger:e}=this;this.pendingWarnings?.forEach(e=>this.logger.warn(e)),this.pendingWarnings=void 0;let t;t=this.modules.formatter?this.modules.formatter:K;let n=new z(this.options,e);this.store=new M(this.options.resources,this.options,e);let r=this.services;r.logger=e,r.resourceStore=this.store,r.languageUtils=n,r.pluralResolver=new te(n,{prepend:this.options.pluralSeparator},e),t&&(r.formatter=o(t),r.formatter.init&&r.formatter.init(r,this.options),this.options.interpolation.format=r.formatter.format.bind(r.formatter)),r.interpolator=new ne(this.options,e),r.utils={hasLoadedNamespace:this.hasLoadedNamespace.bind(this),reloadResources:this.reloadResources.bind(this)},r.backendConnector=new oe(o(this.modules.backend),r.resourceStore,r,this.options),r.backendConnector.on(`*`,(e,...t)=>{this.emit(e,...t)}),this.modules.languageDetector&&(r.languageDetector=o(this.modules.languageDetector),r.languageDetector.init&&r.languageDetector.init(r,this.options.detection,this.options),r.languageDetector.async&&i(r.languageDetector)===void 0&&this.logger.deprecate(`languageDetector: set callbackApi to declare how the async detect() answers (true: detect(callback); false: detect() returns a promise); guessing it from the number of parameters is deprecated`)),this.modules.i18nFormat&&(r.i18nFormat=o(this.modules.i18nFormat),r.i18nFormat.init&&r.i18nFormat.init(this)),this.translator=new R(this.services,this.options),this.translator.on(`*`,(e,...t)=>{this.emit(e,...t)}),this.modules.external.forEach(e=>{e.init&&e.init(this)})}if(this.format=this.options.interpolation.format,r||(r=J),this.options.fallbackLng&&!this.services.languageDetector&&!this.options.lng){let e=this.services.languageUtils.getFallbackCodes(this.options.fallbackLng);e.length>0&&e[0]!==`dev`&&(this.options.lng=e[0])}!this.services.languageDetector&&!this.options.lng&&this.logger.warn(`init: no languageDetector is used and no lng is defined`),[`getResource`,`hasResourceBundle`,`getResourceBundle`,`getDataByLanguage`].forEach(e=>{this[e]=(...t)=>this.store[e](...t)}),[`addResource`,`addResources`,`addResourceBundle`,`removeResourceBundle`].forEach(e=>{this[e]=(...t)=>(this.store[e](...t),this)});let s=t(),c=()=>{let e=(e,t)=>{this.isInitializing=!1,this.isInitialized&&!this.initializedStoreOnce&&this.logger.warn(`init: i18next is already initialized. You should call init just once!`),this.isInitialized=!0,this.options.isClone||this.logger.log(`initialized`,this.options),this.emit(`initialized`,this.options),s.resolve(t),r(e,t)};if((this.languages||this.isLanguageChangingTo)&&!this.isInitialized)return e(null,this.t.bind(this));this.changeLanguage(this.options.lng,e)};return this.options.resources||!this.options.initAsync?c():setTimeout(c,0),s}loadResources(t,n=J){let r=n,i=e(t)?t:this.language;if(typeof t==`function`&&(r=t),!this.options.resources||this.options.partialBundledLanguages){if(i?.toLowerCase()===`cimode`&&(!this.options.preload||this.options.preload.length===0))return r();let e=[],t=t=>{t&&t!==`cimode`&&this.services.languageUtils.toResolveHierarchy(t).forEach(t=>{t!==`cimode`&&(e.includes(t)||e.push(t))})};i?t(i):this.services.languageUtils.getFallbackCodes(this.options.fallbackLng).forEach(e=>t(e)),this.options.preload?.forEach?.(e=>t(e)),this.services.backendConnector.load(e,this.options.ns,e=>{!e&&!this.resolvedLanguage&&this.language&&this.setResolvedLanguage(this.language),r(e)})}else r(null)}reloadResources(e,n,r){let i=t();if(typeof e==`function`&&(r=e,e=void 0),typeof n==`function`&&(r=n,n=void 0),!e){let t=Object.keys(this.services.backendConnector.state).map(e=>e.split(`|`)[0]);e=[...new Set([...this.languages||[],...t])].filter(e=>e!==`cimode`)}return n||(n=this.options.ns),r||(r=J),this.services.backendConnector.reload(e,n,e=>{i.resolve(),r(e)}),i}use(e){if(!e)throw Error(`You are passing an undefined module! Please check the object you are passing to i18next.use()`);if(!e.type)throw Error(`You are passing a wrong module! Please check the object you are passing to i18next.use()`);let t=t=>{if(this.modules[t]&&this.modules[t]!==e){let e=`use: this ${t} replaces the ${t} passed to an earlier use() call; only one ${t} is used per instance`;this.isInitializing||this.isInitialized?this.logger.warn(e):(this.pendingWarnings=this.pendingWarnings||[]).push(e)}this.modules[t]=e};return e.type===`backend`&&t(`backend`),(e.type===`logger`||e.log&&e.warn&&e.error)&&(this.modules.logger=e),e.type===`languageDetector`&&t(`languageDetector`),e.type===`i18nFormat`&&t(`i18nFormat`),e.type===`postProcessor`&&(this.services.postProcessors[e.name]=e),e.type===`formatter`&&t(`formatter`),e.type===`3rdParty`&&this.modules.external.push(e),this}hydrate(e,t){return this.options.isClone?this:this.services.resourceStore?(e&&!this.initializedStoreOnce&&(this.services.resourceStore.data=e,Object.values(e).forEach(e=>{Object.keys(e).forEach(e=>{this.options.ns.includes(e)||this.options.ns.push(e)})}),this.initializedStoreOnce=!0,this.isInitialized=!0),t&&!this.initializedLanguageOnce&&(this.changeLanguage(t),this.initializedLanguageOnce=!0),this):(this.logger.warn(`hydrate: call init() first, the instance has no resource store yet`),this)}setResolvedLanguage(e){if(e&&this.languages&&![`cimode`,`dev`].includes(e)){for(let e=0;e<this.languages.length;e++){let t=this.languages[e];if(![`cimode`,`dev`].includes(t)&&this.store.hasLanguageSomeTranslations(t)){this.resolvedLanguage=t;break}}!this.resolvedLanguage&&!this.languages.includes(e)&&this.store.hasLanguageSomeTranslations(e)&&(this.resolvedLanguage=e,this.languages.unshift(e))}}changeLanguage(n,r){this.isLanguageChangingTo=n;let a=t();this.emit(`languageChanging`,n);let o=e=>{this.language=e,this.languages=this.services.languageUtils.toResolveHierarchy(e),this.resolvedLanguage=void 0,this.setResolvedLanguage(e)},s=(e,t)=>{t?this.isLanguageChangingTo===n&&(o(t),this.translator.changeLanguage(t),this.isLanguageChangingTo=void 0,this.emit(`languageChanged`,t),this.logger.log(`languageChanged`,t)):this.isLanguageChangingTo=void 0,a.resolve((...e)=>this.t(...e)),r&&r(e,(...e)=>this.t(...e))},c=t=>{!n&&!t&&this.services.languageDetector&&(t=[]);let{supportedLngs:r}=this.options;if(t&&!r){let e=[].concat(t).filter(e=>!ue(this,e));e.length<[].concat(t).length&&(t=e)}let i=e(t)?t:t&&t[0],a=this.store.hasLanguageSomeTranslations(i)?i:this.services.languageUtils.getBestMatchFromCodes(e(t)?[t]:t);r&&ue(this,a)&&(a=this.services.languageUtils.getBestMatchFromCodes([])),a&&(this.language||o(a),this.translator.language||this.translator.changeLanguage(a),this.services.languageDetector?.cacheUserLanguage?.(a)),this.loadResources(a,e=>{s(e,a)})};if(!n&&this.services.languageDetector&&!this.services.languageDetector.async)c(this.services.languageDetector.detect());else if(!n&&this.services.languageDetector&&this.services.languageDetector.async){let e=i(this.services.languageDetector);e===!1||e===void 0&&this.services.languageDetector.detect.length===0?this.services.languageDetector.detect().then(c):this.services.languageDetector.detect(c)}else c(n);return a}getFixedT(t,n,r,i){let a=i?.scopeNs,o=(e,t,...n)=>{let i;i=typeof t==`object`?{...t}:this.options.overloadTranslationOptionHandler([e,t].concat(n)),i.lng=i.lng||o.lng,i.lngs=i.lngs||o.lngs;let s=i.ns!==void 0&&i.ns!==null;i.ns=i.ns||o.ns,i.keyPrefix!==``&&(i.keyPrefix=i.keyPrefix||r||o.keyPrefix);let c={...this.options,...i};Array.isArray(a)&&!s&&(c.ns=a),typeof i.keyPrefix==`function`&&(i.keyPrefix=F(i.keyPrefix,c));let l=this.options.keySeparator||`.`,u;return i.keyPrefix&&Array.isArray(e)?u=e.map(e=>(typeof e==`function`&&(e=F(e,c)),`${i.keyPrefix}${l}${e}`)):(typeof e==`function`&&(e=F(e,c)),u=i.keyPrefix?`${i.keyPrefix}${l}${e}`:e),this.t(u,i)};return e(t)?o.lng=t:o.lngs=t,o.ns=n,o.keyPrefix=r,o}t(...e){return this.translator?this.translator.translate(...e):(this.logger.warn(`t: called before init(); returning an empty string`),``)}exists(...e){return this.translator?.exists(...e)}setDefaultNamespace(e){this.options.defaultNS=e,this.translator?.options&&(this.translator.options.defaultNS=e)}hasLoadedNamespace(e,t={}){if(!this.isInitialized)return this.logger.warn(`hasLoadedNamespace: i18next was not initialized`,this.languages),!1;if(!this.languages||!this.languages.length)return this.logger.warn(`hasLoadedNamespace: i18n.languages were undefined or empty`,this.languages),!1;let n=t.lng||this.resolvedLanguage||this.languages[0],r=this.options?this.options.fallbackLng:!1,i=this.languages[this.languages.length-1];if(n.toLowerCase()===`cimode`)return!0;let a=(e,t)=>{let n=this.services.backendConnector.state[`${e}|${t}`];return n===-1||n===0||n===2};if(t.precheck){let e=t.precheck(this,a);if(e!==void 0)return e}if(this.hasResourceBundle(n,e)||!this.services.backendConnector.backend||this.options.resources&&!this.options.partialBundledLanguages)return!0;let{languageUtils:o}=this.services,s=t.lng?o.isSupportedCode(n)&&o.toResolveHierarchy(n,!1)[0]:n;return!(s&&!a(s,e)||r&&!a(i,e))}loadNamespaces(n,r){let i=t();return!this.options.ns||!this.services.backendConnector?(r&&r(),Promise.resolve()):(e(n)&&(n=[n]),n.forEach(e=>{this.options.ns.includes(e)||this.options.ns.push(e)}),this.loadResources(e=>{i.resolve(),r&&r(e)}),i)}loadLanguages(n,r){let i=t();e(n)&&(n=[n]);let a=this.options.preload||[],o=n.filter(e=>!a.includes(e)&&!ue(this,e)&&this.services.languageUtils.isSupportedCode(e));return o.length?(this.options.preload=a.concat(o),this.loadResources(e=>{i.resolve(),r&&r(e)}),i):(r&&r(),Promise.resolve())}dir(e){if(e||(e=this.resolvedLanguage||(this.languages?.length>0?this.languages[0]:this.language)),!e)return`ltr`;try{let t=new Intl.Locale(e);if(t&&t.getTextInfo){let e=t.getTextInfo();if(e&&e.direction)return e.direction}}catch{}let t=`ar.shu.sqr.ssh.xaa.yhd.yud.aao.abh.abv.acm.acq.acw.acx.acy.adf.ads.aeb.aec.afb.ajp.apc.apd.arb.arq.ars.ary.arz.auz.avl.ayh.ayl.ayn.ayp.bbz.pga.he.iw.ps.pbt.pbu.pst.prp.prd.ug.ur.ydd.yds.yih.ji.yi.hbo.men.xmn.fa.jpr.peo.pes.prs.dv.sam.ckb`.split(`.`),n=this.services?.languageUtils||new z(q());return e.toLowerCase().indexOf(`-latn`)>1?`ltr`:t.includes(n.getLanguagePartFromCode(e)?.toLowerCase())||e.toLowerCase().indexOf(`-arab`)>1?`rtl`:`ltr`}static createInstance(e={},t){let r=new n(e,t);return r.createInstance=n.createInstance,r}cloneInstance(e={},t=J){let r=e.forkResourceStore;r&&(e={...e},delete e.forkResourceStore);let i={...this.options,preload:!1,...e,isClone:!0},a=new n(i);if(a.logger=e.debug!==void 0||e.prefix!==void 0?this.logger.clone(e):this.logger,[`store`,`language`].forEach(e=>{a[e]=this[e]}),a.services={...this.services},a.services.postProcessors=Object.create(this.services.postProcessors),a.services.utils={...a.services.utils,hasLoadedNamespace:a.hasLoadedNamespace.bind(a),reloadResources:a.reloadResources.bind(a)},r){let e=t=>{let n=Array.isArray(t)?[...t]:{...t};return Object.keys(n).forEach(t=>{n[t]&&typeof n[t]==`object`&&(n[t]=e(n[t]))}),n};a.store=new M(e(this.store.data),i,this.logger),a.services.resourceStore=a.store}if(e.interpolation){let t={...q().interpolation,...this.options.interpolation,...e.interpolation},n={...i,interpolation:t};a.services.interpolator=new ne(n,this.logger)}return a.configuredLngs=new Set([...this.configuredLngs||[],...le(e)]),a.translator=new R(a.services,i),a.translator.on(`*`,(e,...t)=>{a.emit(e,...t)}),a.init(i,t),a.translator.options=i,a.translator.backendConnector.newestCloneHasLoadedNamespace=a.hasLoadedNamespace.bind(a),a}toJSON(){return{options:this.options,store:this.store,language:this.language,languages:this.languages,resolvedLanguage:this.resolvedLanguage}}}.createInstance();Y.createInstance,Y.dir,Y.init,Y.loadResources,Y.reloadResources,Y.use,Y.changeLanguage,Y.getFixedT,Y.t,Y.exists,Y.setDefaultNamespace,Y.hasLoadedNamespace,Y.loadNamespaces,Y.loadLanguages;var fe={meta:{title:`عيد ميلاد سعيد يا سو نوان نوان`},languageLabel:`اختيار لغة الواجهة`,intro:{calendar:`عيد ميلاد سعيد`,calendarSub:`كل عام وأنت بخير`,center:`عيد ميلاد سعيد`,centerSub:`أتمنى لسو نوان نوان السعادة كل يوم، إلى الأبد`,tap:`المس لفتح المفاجأة`,tapHint:`المس لبدء`,enter:`الدخول إلى المجرة`,cards:[[`عيد ميلاد سعيد`,``],[`أتمنى لسو نوان نوان السعادة كل يوم`,`إلى الأبد`],[`أتمنى لك يوماً سعيداً`,``],[`أتمنى أن تتحقق كل أمنياتك`,``],[`أتمنى أن يعرف سو نوان نوان أياماً سعيدة`,``],[`أتمنى أن يعامل العالم سو نوان نوان بلطف`,``],[`اليوم هو يوم سو نوان نوان`,`عيد ميلاد مليء بالفرح`],[`عام جديد وسعيد`,``],[`سلام واطمئنان طوال العام`,`فرح يمتدد عاماً بعد عام`],[`أتمنى أن يظل سو نوان نوان متألقاً`,``],[`سو نوان نوان هو نجم اليوم`,`أتمنى أن تتحقق كل أمنياتك`],[`أتمنى أن يبقى الحظ الجميل`,``]]},main:{eyebrow:`كون صغير، خصيصاً لسو نوان نوان`,headline:`مجرة من النجوم، لسو نوان نوان.`,subtitle:`أتمنى لسو نوان نوان السعادة كل يوم، إلى الأبد`,name:`عيد ميلاد سعيد يا سو نوان نوان`},controls:{music:`الموسيقى`,fx:{galaxy:`المجرة`,snow:`الثلج`,meteor:`الشهب`,halo:`الهالة السحرية`}},feedback:{fallback:`لا يستطيع متصفح سو نوان نوان عرض المجرة ثلاثية الأبعاد الآن، لذا إليك كعكة عيد ميلاد بسيطة.`,wish:`تم استلام أمنيتك. أتمنى لسو نوان نوان السعادة كل يوم، إلى الأبد.`,relight:`المس الشمعة مرة أخرى لإشعالها`,hint:`تمنّ أمنية وأطفئ الشمعة`},letter:{close:`إغلاق الرسالة`,title:`إلى سو نوان نوان المميز:`,body:[`عيد ميلاد سعيد! بدأ عام جديد من حياتك، ويبدأ بعناق كبير لسو نوان نوان.`,`الأيام مع سو نوان نوان مليئة دائماً بالدفء والضحك. فالفرح والهموم التي نتقاسمها تجعل الأيام العادية تتألق.`,`شكراً لك يا سو نوان نوان على لطفك ورفقتك دائماً. مهما حدث، فإن التفكير فيك يمنحني الطمأنينة.`,`في هذا العام الجديد، أتمنى أن تُجزى كل جهودك وتتحقق كل أمنياتك. اذهب إلى الأماكن التي تحبها، والتقِ بمن تشتاق إليه، وافعل ما يجعلك سعيداً.`,`والكلمة التي أود أن أقولها لسو نوان نوان قبل كل شيء: أتمنى لك السعادة كل يوم، وإلى الأبد.`],sign:`纤璐不会玩摄影`,button:`رسالة إلى سو نوان نوان`},countdown:{today:`اليوم عيد ميلاد {{name}}. عيد ميلاد سعيد!`,done:`عيد ميلاد سعيد. أتمنى أن يعامل العالم {{name}} بلطف كل يوم.`,remaining:`العد التنازلي لعيد الميلاد القادم: {{days}} يوماً`},a11y:{music:`تشغيل الموسيقى أو إيقافها مؤقتاً`,dockOpen:`فتح قائمة الموسيقى واللغة`,dockClose:`إغلاق القائمة`},errors:{load:`تعذر تحميل لغة الواجهة. يرجى تحديث الصفحة والمحاولة مرة أخرى.`,storage:`تم تغيير اللغة، لكن المتصفح منع حفظ الإعداد. قد تعود اللغة السابقة بعد تحديث الصفحة.`}},pe={meta:{title:`祝苏暖暖生日快乐`},languageLabel:`选择界面语言`,intro:{calendar:`生日快乐`,calendarSub:`Happy Birthday`,center:`生日快乐`,centerSub:`希望苏暖暖天天开心，永远幸福`,tap:`轻触开启惊喜`,tapHint:`TAP TO OPEN`,enter:`进入星河漫游`,cards:[[`生日快乐`,``],[`希望苏暖暖天天开心`,`永远幸福`],[`今天也要开心呀`,``],[`所有的期待都如愿`,``],[`愿苏暖暖每天都有好心情`,``],[`愿苏暖暖被世界温柔以待`,``],[`今天是属于苏暖暖的日子`,`生日快乐，天天快乐`],[`新的一岁快乐`,``],[`岁岁平安`,`年年有今朝`],[`愿苏暖暖一直闪闪发光`,``],[`今天苏暖暖最大`,`心想事成`],[`好运常在`,``]]},main:{eyebrow:`一座小小的宇宙，只为苏暖暖`,headline:`把星河，送给苏暖暖。`,subtitle:`希望苏暖暖天天开心，永远幸福`,name:`祝苏暖暖生日快乐`},controls:{music:`音乐`,fx:{galaxy:`星河`,snow:`小雪`,meteor:`流星雨`,halo:`奇幻光环`}},feedback:{fallback:`苏暖暖的浏览器暂时无法显示 3D 星河，先送苏暖暖一个简单版的蛋糕`,wish:`愿望收到啦！希望苏暖暖天天开心，永远幸福`,relight:`再点一下蜡烛，可以重新点亮`,hint:`许个愿，吹灭蜡烛`},letter:{close:`关闭信件`,title:`致特别的苏暖暖：`,body:[`生日快乐！新的一岁到啦，先给苏暖暖一个大大的拥抱。`,`有苏暖暖在的日子，总是多了很多温暖和笑声。那些一起分享的开心和烦恼，都让平凡的日子变得闪闪发光。`,`谢谢苏暖暖一直以来的温柔和陪伴，不管遇到什么事，想到苏暖暖就会觉得很安心。`,`新的一岁，愿苏暖暖所有的努力都有回报，所有的期待都能如愿，去喜欢的地方，见想见的人，做想做的事。`,`最想对苏暖暖说的还是那一句：希望苏暖暖天天开心，永远幸福。`],sign:`纤璐不会玩摄影`,button:`给苏暖暖的一封信`},countdown:{today:`今天是{{name}}的生日，生日快乐`,done:`生日快乐，愿{{name}}每一天都被温柔以待`,remaining:`下次生日倒计时：{{days}} 天`},a11y:{music:`播放或暂停音乐`,dockOpen:`打开音乐与语言菜单`,dockClose:`关闭菜单`},errors:{load:`界面语言暂时无法加载，请刷新页面重试。`,storage:`语言已切换，但浏览器阻止了设置保存，刷新后可能恢复原语言。`}},me={meta:{title:`Happy Birthday, Su Nuannuan`},languageLabel:`Choose interface language`,intro:{calendar:`Happy Birthday`,calendarSub:`Make a wish`,center:`Happy Birthday`,centerSub:`May Su Nuannuan be happy every day, forever`,tap:`Tap to open your surprise`,tapHint:`TAP TO OPEN`,enter:`Enter the galaxy`,cards:[[`Happy Birthday`,``],[`May Su Nuannuan be happy every day`,`Forever and always`],[`Have a wonderful day`,``],[`May every wish come true`,``],[`May good days find Su Nuannuan`,``],[`May the world be gentle with Su Nuannuan`,``],[`Today belongs to Su Nuannuan`,`A joyful birthday`],[`A wonderful new year`,``],[`Peace all year`,`Joy year after year`],[`May Su Nuannuan keep shining`,``],[`Today is all about Su Nuannuan`,`May every wish come true`],[`May good luck always stay`,``]]},main:{eyebrow:`A little universe, just for Su Nuannuan`,headline:`A galaxy of stars, for Su Nuannuan.`,subtitle:`May Su Nuannuan be happy every day, forever`,name:`Happy Birthday, Su Nuannuan`},controls:{music:`Music`,fx:{galaxy:`Galaxy`,snow:`Snow`,meteor:`Meteors`,halo:`Magic halo`}},feedback:{fallback:`This browser cannot display the 3D galaxy right now, so here is a simple birthday cake instead.`,wish:`Your wish has been received. May Su Nuannuan be happy every day, forever.`,relight:`Tap the candle again to light it`,hint:`Make a wish and blow out the candle`},letter:{close:`Close letter`,title:`To the one and only Su Nuannuan:`,body:[`Happy birthday! A new year of your life has begun, and it starts with a big hug for Su Nuannuan.`,`Days with Su Nuannuan are always filled with warmth and laughter. The joys and worries we share make ordinary days shine.`,`Thank you, Su Nuannuan, for your kindness and company. Whatever happens, thinking of you always brings peace of mind.`,`In this new year, may every effort be rewarded and every wish come true. Go where you want to go, meet the people you miss, and do what makes you happy.`,`Most of all, Su Nuannuan, I hope you are happy every day and always will be.`],sign:`纤璐不会玩摄影`,button:`A letter for Su Nuannuan`},countdown:{today:`Today is {{name}}'s birthday. Happy birthday!`,done:`Happy birthday. May {{name}} be treated gently every day.`,remaining:`Countdown to the next birthday: {{days}} days`},a11y:{music:`Play or pause music`,dockOpen:`Open music and language menu`,dockClose:`Close menu`},errors:{load:`The interface language could not be loaded. Please refresh and try again.`,storage:`The language changed, but this browser blocked saving the setting. It may reset after a refresh.`}},he={meta:{title:`Joyeux anniversaire, Su Nuannuan`},languageLabel:`Choisir la langue de l’interface`,intro:{calendar:`Joyeux anniversaire`,calendarSub:`Fais un vœu`,center:`Joyeux anniversaire`,centerSub:`Que Su Nuannuan soit heureuse chaque jour, pour toujours`,tap:`Touchez pour ouvrir la surprise`,tapHint:`TOUCHEZ POUR OUVRIR`,enter:`Entrer dans la galaxie`,cards:[[`Joyeux anniversaire`,``],[`Que Su Nuannuan soit heureuse chaque jour`,`Pour toujours`],[`Passe une merveilleuse journée`,``],[`Que tous tes vœux se réalisent`,``],[`Que de beaux jours attendent Su Nuannuan`,``],[`Que le monde soit doux avec Su Nuannuan`,``],[`Aujourd’hui est le jour de Su Nuannuan`,`Un anniversaire joyeux`],[`Une belle nouvelle année`,``],[`La paix toute l’année`,`La joie année après année`],[`Que Su Nuannuan continue de briller`,``],[`Aujourd’hui, Su Nuannuan est à l’honneur`,`Que tous tes vœux se réalisent`],[`Que la chance soit toujours là`,``]]},main:{eyebrow:`Un petit univers, rien que pour Su Nuannuan`,headline:`Une galaxie d’étoiles, pour Su Nuannuan.`,subtitle:`Que Su Nuannuan soit heureuse chaque jour, pour toujours`,name:`Joyeux anniversaire, Su Nuannuan`},controls:{music:`Musique`,fx:{galaxy:`Galaxie`,snow:`Neige`,meteor:`Étoiles filantes`,halo:`Halo magique`}},feedback:{fallback:`Ce navigateur ne peut pas afficher la galaxie en 3D pour le moment. Voici donc un gâteau d’anniversaire tout simple.`,wish:`Ton vœu a bien été reçu. Que Su Nuannuan soit heureuse chaque jour, pour toujours.`,relight:`Touche de nouveau la bougie pour l’allumer`,hint:`Fais un vœu et souffle la bougie`},letter:{close:`Fermer la lettre`,title:`À Su Nuannuan, qui est si spéciale :`,body:[`Joyeux anniversaire ! Une nouvelle année de ta vie commence, et elle commence par une grande étreinte pour Su Nuannuan.`,`Les jours passés avec Su Nuannuan sont toujours remplis de douceur et de rires. Les joies et les soucis partagés font briller les jours ordinaires.`,`Merci, Su Nuannuan, pour ta gentillesse et ta présence. Quoi qu’il arrive, penser à toi m’apporte toujours de la sérénité.`,`En cette nouvelle année, que chacun de tes efforts soit récompensé et chacun de tes vœux exaucé. Va où tu en as envie, retrouve les personnes qui te manquent et fais ce qui te rend heureuse.`,`Surtout, Su Nuannuan, j’espère que tu seras heureuse chaque jour, et pour toujours.`],sign:`纤璐不会玩摄影`,button:`Une lettre pour Su Nuannuan`},countdown:{today:`C’est l’anniversaire de {{name}} aujourd’hui. Joyeux anniversaire !`,done:`Joyeux anniversaire. Que {{name}} soit traitée avec douceur chaque jour.`,remaining:`Compte à rebours avant le prochain anniversaire : {{days}} jours`},a11y:{music:`Lire ou mettre la musique en pause`,dockOpen:`Ouvrir le menu musique et langue`,dockClose:`Fermer le menu`},errors:{load:`La langue de l’interface n’a pas pu être chargée. Actualisez la page et réessayez.`,storage:`La langue a changé, mais le navigateur a bloqué l’enregistrement. Elle peut revenir à la précédente après actualisation.`}},ge={meta:{title:`С днём рождения, Су Нуаньнуань`},languageLabel:`Выберите язык интерфейса`,intro:{calendar:`С днём рождения`,calendarSub:`Загадай желание`,center:`С днём рождения`,centerSub:`Пусть Су Нуаньнуань будет счастлива каждый день и всегда`,tap:`Коснитесь, чтобы открыть сюрприз`,tapHint:`КОСНИТЕСЬ, ЧТОБЫ НАЧАТЬ`,enter:`Войти в галактику`,cards:[[`С днём рождения`,``],[`Пусть Су Нуаньнуань будет счастлива каждый день`,`Всегда`],[`Пусть день будет чудесным`,``],[`Пусть все желания исполнятся`,``],[`Пусть Су Нуаньнуань ждут счастливые дни`,``],[`Пусть мир будет к Су Нуаньнуань нежным`,``],[`Сегодня день Су Нуаньнуань`,`Радостного дня рождения`],[`С Новым годом жизни`,``],[`Мира и спокойствия весь год`,`Радости год за годом`],[`Пусть Су Нуаньнуань продолжает сиять`,``],[`Сегодня главная героиня — Су Нуаньнуань`,`Пусть желания исполнятся`],[`Пусть удача всегда будет рядом`,``]]},main:{eyebrow:`Маленькая вселенная, созданная для Су Нуаньнуань`,headline:`Галактика звёзд — для Су Нуаньнуань.`,subtitle:`Пусть Су Нуаньнуань будет счастлива каждый день и всегда`,name:`С днём рождения, Су Нуаньнуань`},controls:{music:`Музыка`,fx:{galaxy:`Галактика`,snow:`Снег`,meteor:`Метеоры`,halo:`Волшебное сияние`}},feedback:{fallback:`Браузер пока не может показать трёхмерную галактику. Зато вот простой праздничный торт.`,wish:`Желание принято. Пусть Су Нуаньнуань будет счастлива каждый день и всегда.`,relight:`Коснитесь свечи ещё раз, чтобы зажечь её`,hint:`Загадай желание и задуй свечу`},letter:{close:`Закрыть письмо`,title:`Особенной Су Нуаньнуань:`,body:[`С днём рождения! Начинается новый год твоей жизни, и он начинается с больших объятий для Су Нуаньнуань.`,`Дни с Су Нуаньнуань всегда полны тепла и смеха. Радости и заботы, которыми мы делимся, делают обычные дни светлее.`,`Спасибо, Су Нуаньнуань, за твою доброту и поддержку. Что бы ни случилось, мысли о тебе всегда приносят спокойствие.`,`В новом году пусть каждый труд будет вознаграждён, а каждое желание исполнится. Езди туда, куда хочешь, встречай тех, по кому скучаешь, и делай то, что приносит радость.`,`Но самое главное, Су Нуаньнуань: желаю тебе счастья каждый день и всегда.`],sign:`纤璐不会玩摄影`,button:`Письмо для Су Нуаньнуань`},countdown:{today:`Сегодня день рождения {{name}}. С днём рождения!`,done:`С днём рождения. Пусть с {{name}} каждый день будут обращаться нежно.`,remaining:`До следующего дня рождения: {{days}} дн.`},a11y:{music:`Включить музыку или поставить на паузу`,dockOpen:`Открыть меню музыки и языка`,dockClose:`Закрыть меню`},errors:{load:`Не удалось загрузить язык интерфейса. Обновите страницу и попробуйте снова.`,storage:`Язык изменён, но браузер запретил сохранить настройку. После обновления язык может вернуться.`}},_e={meta:{title:`Feliz cumpleaños, Su Nuannuan`},languageLabel:`Elegir el idioma de la interfaz`,intro:{calendar:`Feliz cumpleaños`,calendarSub:`Pide un deseo`,center:`Feliz cumpleaños`,centerSub:`Que Su Nuannuan sea feliz cada día y para siempre`,tap:`Toca para abrir la sorpresa`,tapHint:`TOCA PARA EMPEZAR`,enter:`Entrar en la galaxia`,cards:[[`Feliz cumpleaños`,``],[`Que Su Nuannuan sea feliz cada día`,`Para siempre`],[`Que tengas un día maravilloso`,``],[`Que todos tus deseos se hagan realidad`,``],[`Que le esperen días felices a Su Nuannuan`,``],[`Que el mundo trate con dulzura a Su Nuannuan`,``],[`Hoy es el día de Su Nuannuan`,`Un cumpleaños lleno de alegría`],[`Un nuevo año maravilloso`,``],[`Paz durante todo el año`,`Alegría año tras año`],[`Que Su Nuannuan siga brillando`,``],[`Hoy Su Nuannuan es la protagonista`,`Que todos tus deseos se hagan realidad`],[`Que la buena suerte siempre te acompañe`,``]]},main:{eyebrow:`Un pequeño universo, solo para Su Nuannuan`,headline:`Una galaxia de estrellas, para Su Nuannuan.`,subtitle:`Que Su Nuannuan sea feliz cada día y para siempre`,name:`Feliz cumpleaños, Su Nuannuan`},controls:{music:`Música`,fx:{galaxy:`Galaxia`,snow:`Nieve`,meteor:`Meteoros`,halo:`Aura mágica`}},feedback:{fallback:`Este navegador no puede mostrar la galaxia 3D por ahora, así que aquí tienes una tarta de cumpleaños sencilla.`,wish:`Tu deseo ha sido recibido. Que Su Nuannuan sea feliz cada día y para siempre.`,relight:`Toca la vela de nuevo para encenderla`,hint:`Pide un deseo y sopla la vela`},letter:{close:`Cerrar la carta`,title:`Para Su Nuannuan, que es tan especial:`,body:[`¡Feliz cumpleaños! Comienza un nuevo año de tu vida, y empieza con un gran abrazo para Su Nuannuan.`,`Los días con Su Nuannuan siempre están llenos de ternura y risas. Las alegrías y las preocupaciones que compartimos hacen brillar los días cotidianos.`,`Gracias, Su Nuannuan, por tu amabilidad y tu compañía. Pase lo que pase, pensar en ti siempre me da tranquilidad.`,`En este nuevo año, que cada esfuerzo tenga su recompensa y cada deseo se haga realidad. Ve adonde quieras, encuentra a quienes echas de menos y haz lo que te haga feliz.`,`Pero lo que más quiero decirte, Su Nuannuan, es que espero que seas feliz cada día y para siempre.`],sign:`纤璐不会玩摄影`,button:`Una carta para Su Nuannuan`},countdown:{today:`Hoy es el cumpleaños de {{name}}. ¡Feliz cumpleaños!`,done:`Feliz cumpleaños. Que traten a {{name}} con dulzura cada día.`,remaining:`Cuenta atrás para el próximo cumpleaños: {{days}} días`},a11y:{music:`Reproducir o pausar la música`,dockOpen:`Abrir el menú de música e idioma`,dockClose:`Cerrar el menú`},errors:{load:`No se pudo cargar el idioma de la interfaz. Actualiza la página e inténtalo de nuevo.`,storage:`El idioma ha cambiado, pero el navegador bloqueó el guardado. Puede volver al anterior al actualizar.`}},ve=[`ar`,`zh`,`en`,`fr`,`ru`,`es`],ye=`birthday.locale`;function X(e){if(typeof e!=`string`)return null;let t=e.trim().toLowerCase().replace(`_`,`-`).split(`-`)[0];return ve.includes(t)?t:null}function be(e){return X(e)===`ar`?`rtl`:`ltr`}function xe({storage:e}){let t=null;try{t=e?.getItem(`birthday.locale`)??null}catch{t=null}return X(t)||`zh`}function Se(e,t){let n=X(t);if(!n)return!1;try{return e.setItem(ye,n),!0}catch{return!1}}function Ce(e,t){return{resources:e,lng:t,fallbackLng:[`zh`,`en`],supportedLngs:ve,load:`languageOnly`,returnNull:!1,initImmediate:!1}}function we({changeLanguage:e,persist:t}){let n=0;return async function(r){let i=X(r);if(!i)return!1;let a=++n;return await e(i),a===n&&(t(i),!0)}}var Te={ar:{translation:fe},zh:{translation:pe},en:{translation:me},fr:{translation:he},ru:{translation:ge},es:{translation:_e}};function Ee(){try{return globalThis.localStorage}catch{return null}}async function De(){let e=xe({storage:Ee()});return await Y.init(Ce(Te,e)),Y}function Oe(){let e=X(Y.resolvedLanguage)||`zh`;document.documentElement.lang=e,document.documentElement.dir=be(e),document.title=Y.t(`meta.title`),document.querySelectorAll(`[data-i18n]`).forEach(e=>{e.textContent=Y.t(e.dataset.i18n)}),document.querySelectorAll(`[data-i18n-aria-label]`).forEach(e=>{e.setAttribute(`aria-label`,Y.t(e.dataset.i18nAriaLabel))}),document.querySelectorAll(`[data-i18n-title]`).forEach(e=>{e.title=Y.t(e.dataset.i18nTitle)});let t=document.getElementById(`languageSelect`);t&&(t.value=e);let n=document.getElementById(`languageStatus`);n&&(n.hidden=!0)}function ke(e){let t=document.getElementById(`languageStatus`);t&&(t.textContent=e,t.hidden=!1)}function Ae(){window.dispatchEvent(new CustomEvent(`birthday:languagechange`,{detail:{language:X(Y.resolvedLanguage)||`zh`,storageKey:ye}}))}async function je(){await De();let e=document.getElementById(`languageSelect`),t=Ee(),n=we({changeLanguage:e=>Y.changeLanguage(e),persist:e=>{Se(t,e)||ke(Y.t(`errors.storage`))}}),r=async()=>{let t=X(e.value),r=X(Y.resolvedLanguage)||`zh`;if(t&&t!==r)try{await n(t)}catch{e.value=r,ke(Y.t(`errors.load`))}};e?.addEventListener(`input`,r),e?.addEventListener(`change`,r),Y.on(`languageChanged`,()=>{Oe(),Ae()}),window.i18next=Y,window.__i18n={changeLanguage:n,t:(e,t)=>Y.t(e,t),get language(){return X(Y.resolvedLanguage)||`zh`}},Oe(),Ae()}je().catch(()=>{ke(pe.errors.load)});function Me(e){if(typeof e!=`string`)return``;let t=e.trim().toLowerCase().replace(`_`,`-`).split(`-`)[0];return/^[a-z]{2}$/.test(t)?t.toUpperCase():``}var Ne=`
 :host{display:block;position:relative}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 :host([data-reduced-motion="true"]) *{animation-duration:0s!important;animation-iteration-count:1!important;transition-duration:0s!important}
-`;function Pe(e,{markup:t,css:n,height:r}){if(!e)throw Error(`surface host is required`);let i=e.ownerDocument,a=i.createElement(`div`);a.className=`dock-surface`,a.style.setProperty(`--surface-height`,`${r}px`),a.dataset.reducedMotion=String(typeof i.defaultView?.matchMedia==`function`&&i.defaultView.matchMedia(`(prefers-reduced-motion: reduce)`).matches);let o=a.attachShadow({mode:`open`}),s=i.createElement(`style`);s.textContent=Ne+n;let c=i.createElement(`div`);return c.className=`surface-body`,c.dir=i.documentElement.dir||`ltr`,c.innerHTML=t,o.append(s,c),e.appendChild(a),{element:a,root:o,body:c,setHeight(e){a.style.setProperty(`--surface-height`,`${e}px`)},destroy(){a.remove()}}}var Fe=470,Ie=175,Z=49,Le=11,Re=62,ze=`<svg width="19" height="19" viewBox="0 0 20 20" fill="none">
+`;function Pe(e,{markup:t,css:n,height:r}){if(!e)throw Error(`surface host is required`);let i=e.ownerDocument,a=i.createElement(`div`);a.className=`dock-surface`,a.style.setProperty(`--surface-height`,`${r}px`),a.dataset.reducedMotion=String(typeof i.defaultView?.matchMedia==`function`&&i.defaultView.matchMedia(`(prefers-reduced-motion: reduce)`).matches);let o=a.attachShadow({mode:`open`}),s=i.createElement(`style`);s.textContent=Ne+n;let c=i.createElement(`div`);return c.className=`surface-body`,c.dir=i.documentElement.dir||`ltr`,c.innerHTML=t,o.append(s,c),e.appendChild(a),{element:a,root:o,body:c,setHeight(e){a.style.setProperty(`--surface-height`,`${e}px`)},destroy(){a.remove()}}}var dockStyle=getComputedStyle(document.documentElement);
+var Fe=parseFloat(dockStyle.getPropertyValue('--motion-route'))||280,
+    Ie=parseFloat(dockStyle.getPropertyValue('--motion-exit'))||180,Z=49,Le=11,Re=62,ze=`<svg width="19" height="19" viewBox="0 0 20 20" fill="none">
   <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.65" />
   <path d="M7.1 10.2L9.05 12.15L13.05 8.15" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" />
 </svg>`;function Q(e){return String(e).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`)}function Be(e){return e.map((e,t)=>{let n=e.dir||`auto`,r=e.lang?` lang="${Q(e.lang)}"`:``;return`<li role="none">
@@ -383,23 +484,22 @@ html[dir="rtl"] .panel h1{font-size:clamp(30px,3.2vw,46px)}
 .stage{position:relative;width:100%;height:var(--surface-height,447px)}
 .menu-anchor{position:absolute;top:0;right:0;width:100%;height:calc(${Re}px + var(--card-h));pointer-events:none;perspective:620px;perspective-origin:50% 45%}
 .genie-svg{position:absolute;top:-40px;right:-40px;width:390px;height:400px;overflow:visible;pointer-events:none;z-index:2}
-.trigger-btn{position:absolute;top:0;right:0;width:48px;height:48px;border-radius:50%;border:none;background:transparent;cursor:pointer;display:grid;place-items:center;pointer-events:auto;z-index:6;outline:none;transition:transform 150ms cubic-bezier(.22,1,.36,1)}
-.trigger-btn:active{transform:scale(.93)}
+.trigger-btn{position:absolute;top:0;right:0;width:48px;height:48px;border-radius:50%;border:none;background:transparent;cursor:pointer;display:grid;place-items:center;pointer-events:auto;z-index:6;outline:none;transition:transform var(--motion-state) var(--motion-settle)}
+.trigger-btn:active,.menu-item-btn:active{transform:scale(.98);transition-duration:var(--motion-press)}
 .trigger-btn:focus-visible{box-shadow:0 0 0 2px #ffd38a}
-.icon-layer{position:absolute;inset:0;display:grid;place-items:center;will-change:transform,opacity,filter}
+.icon-layer{position:absolute;inset:0;display:grid;place-items:center;}
 .lang-badge{position:absolute;top:9px;right:54px;z-index:5;pointer-events:none;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:26px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(20,20,28,.66);color:#ffe9c9;font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.08em}
-.menu-card{position:absolute;top:${Re}px;right:0;width:248px;height:var(--card-h);padding:${Le}px;border-radius:26px;background:rgba(18,18,24,.94);border:1px solid rgba(255,255,255,.14);z-index:4;pointer-events:none;opacity:0;transform-origin:86% 100%;transform-style:preserve-3d;backface-visibility:hidden;will-change:transform,opacity,box-shadow,border-radius;box-shadow:0 18px 42px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.menu-card{position:absolute;top:${Re}px;right:0;width:248px;height:var(--card-h);padding:${Le}px;border-radius:26px;background:rgba(18,18,24,.94);border:1px solid rgba(255,255,255,.14);z-index:4;pointer-events:none;opacity:0;transform-origin:86% 100%;transform-style:preserve-3d;backface-visibility:hidden;box-shadow:0 18px 42px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .menu-card.interactive{pointer-events:auto}
-.menu-list{position:relative;list-style:none;display:flex;flex-direction:column;height:100%;overflow-y:auto;overscroll-behavior:contain;opacity:0;will-change:opacity,filter,transform;scrollbar-width:thin}
-.hover-pill{position:absolute;top:0;left:0;width:100%;height:${Z}px;border-radius:14px;background:rgba(255,255,255,.09);opacity:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform 210ms cubic-bezier(.22,1,.36,1),opacity 150ms ease;z-index:0}
+.menu-list{position:relative;list-style:none;display:flex;flex-direction:column;height:100%;overflow-y:auto;overscroll-behavior:contain;opacity:0;scrollbar-width:thin}
+.hover-pill{position:absolute;top:0;left:0;width:100%;height:${Z}px;border-radius:14px;background:rgba(255,255,255,.09);opacity:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform var(--motion-enter) var(--motion-settle),opacity var(--motion-state) ease;z-index:0}
 .hover-pill.visible{opacity:1}
 .surface-body{direction:ltr}
-.menu-item-btn{position:relative;z-index:1;width:100%;height:${Z}px;flex:0 0 ${Z}px;padding:0 14px;border:none;background:transparent;border-radius:14px;display:flex;direction:ltr;align-items:center;gap:13px;cursor:pointer;color:#f3efff;font-family:inherit;font-size:16px;font-weight:400;letter-spacing:-.01em;text-align:start;outline:none;transition:transform 120ms ease}
-.menu-item-btn:active{transform:scale(.985)}
+.menu-item-btn{position:relative;z-index:1;width:100%;height:${Z}px;flex:0 0 ${Z}px;padding:0 14px;border:none;background:transparent;border-radius:14px;display:flex;direction:ltr;align-items:center;gap:13px;cursor:pointer;color:#f3efff;font-family:inherit;font-size:16px;font-weight:400;letter-spacing:-.01em;text-align:start;outline:none;transition:transform var(--motion-state) var(--motion-ease)}
 .menu-item-btn:focus-visible{background:rgba(255,255,255,.09)}
 .menu-item-icon{width:20px;height:20px;color:rgba(255,255,255,.58);flex-shrink:0;display:grid;place-items:center}
 .menu-item-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu-item-check{width:18px;height:18px;margin-inline-start:auto;flex-shrink:0;color:#ffd38a;opacity:0;transform:scale(.8);transition:opacity 160ms ease,transform 160ms ease}
+.menu-item-check{width:18px;height:18px;margin-inline-start:auto;flex-shrink:0;color:#ffd38a;opacity:0;transform:scale(.8);transition:opacity var(--motion-state) ease,transform var(--motion-state) var(--motion-ease)}
 .menu-item-btn[data-checked="true"] .menu-item-check{opacity:1;transform:scale(1)}
 .menu-item-btn[data-checked="true"] .menu-item-icon{color:#ffd38a}
 #surfaceGooGroup circle,#surfaceGooGroup path{fill:rgba(18,18,24,.9)}
@@ -410,6 +510,10 @@ html[dir="rtl"] .panel h1{font-size:clamp(30px,3.2vw,46px)}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important}
+  .trigger-btn:active,.menu-item-btn:active{transform:none;opacity:.8}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+  .menu-card{background:#121218;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 `;function Ue(e,{items:t=[],labels:n={},onAction:r,onOpenChange:i}={}){let a=t.length*Z+22,o=Pe(e,{markup:Ve(t),css:He,height:Re+a+12}),s=o.root,c=o.body;c.style.setProperty(`--card-h`,`${a}px`);let l=s.getElementById(`triggerBtn`),u=s.getElementById(`iconDots`),d=s.getElementById(`iconClose`),f=s.getElementById(`menuCard`),p=s.getElementById(`menuList`),m=s.getElementById(`hoverPill`),h=s.getElementById(`menuAnchor`),g=s.getElementById(`langBadge`);if(!l||!f||!p||!m||!h)throw Error(`genie menu markup incomplete`);let _=Array.from(s.querySelectorAll(`.menu-item-btn`)),v=s.getElementById(`gooBlur`),y=s.getElementById(`surfaceDroplet`),b=s.getElementById(`shadowDroplet`),x=s.getElementById(`contactDroplet`),S=s.getElementById(`strokeBtn`),C=s.getElementById(`surfaceGooGroup`),w=s.getElementById(`shadowGooGroup`),T=s.getElementById(`contactGooGroup`),E=!1,D=-1,O=0,k=0,A=null,j=0,M=null,N={open:`Open menu`,close:`Close menu`},P=(e,t,n)=>e<t?t:e>n?n:e,F=(e,t,n)=>e+(t-e)*n,I=()=>o.element.dataset.reducedMotion===`true`;function L(e,t,n){let r=P((n-e)/(t-e),0,1);return r*r*(3-2*r)}let R=e=>1-(1-P(e,0,1))**3,z=e=>1-(1-P(e,0,1))**4,ee=e=>{let t=P(e,0,1);return t<.5?4*t*t*t:1-(-2*t+2)**3/2};function B(e,t,n,r,i){let a=P(i,0,1),o=3*e,s=3*(n-e)-o,c=1-o-s,l=3*t,u=3*(r-t)-l,d=1-l-u,f=a;for(let e=0;e<6;e++){let e=((c*f+s)*f+o)*f-a,t=(3*c*f+2*s)*f+o;if(Math.abs(t)<1e-6)break;f-=e/t}return f=P(f,0,1),((d*f+u)*f+l)*f}let te=e=>B(.28,.04,.14,1,e),V=e=>1-B(.42,0,.22,1,e);function H(e,t,n){let r=0,i=1;for(let a=0;a<14;a++){let a=(r+i)*.5,o=e(a);(n?o>t:o<t)?r=a:i=a}return(r+i)*.5}function ne(e,t,n,r,i,a,o){let s=t-e,c=i-r,l=a-n;if(s<=1||c<=1||l<=1)return``;let u=Math.min(o,s*.48,c*.48,l*.48),d=r-e,f=Math.hypot(d,l),p=i-t,m=Math.hypot(p,l),h=d/f,g=l/f,_=p/m,v=l/m;return[`M ${(e+u).toFixed(2)} ${n.toFixed(2)}`,`L ${(t-u).toFixed(2)} ${n.toFixed(2)}`,`Q ${t.toFixed(2)} ${n.toFixed(2)} ${(t+_*u).toFixed(2)} ${(n+v*u).toFixed(2)}`,`L ${(i-_*u).toFixed(2)} ${(a-v*u).toFixed(2)}`,`Q ${i.toFixed(2)} ${a.toFixed(2)} ${(i-u).toFixed(2)} ${a.toFixed(2)}`,`L ${(r+u).toFixed(2)} ${a.toFixed(2)}`,`Q ${r.toFixed(2)} ${a.toFixed(2)} ${(r-h*u).toFixed(2)} ${(a-g*u).toFixed(2)}`,`L ${(e+h*u).toFixed(2)} ${(n+g*u).toFixed(2)}`,`Q ${e.toFixed(2)} ${n.toFixed(2)} ${(e+u).toFixed(2)} ${n.toFixed(2)}`,`Z`].join(` `)}function U(e,t){let n=P(e,0,1),r=n>.78&&E;f.inert=!r,f.setAttribute(`aria-hidden`,String(!r)),f.dataset.progress=n.toFixed(4),f.dataset.state=n===0?`closed`:n===1?`open`:t>0?`opening`:`closing`,r&&M!==null&&(W(M),M=null);let i=L(0,.22,n);u.style.opacity=(1-i).toFixed(3),u.style.transform=`scale(${F(1,.55,i).toFixed(3)})`,u.style.filter=i>.02?`blur(${(i*2.4).toFixed(2)}px)`:`none`;let a=L(.08,.34,n);if(d.style.opacity=a.toFixed(3),d.style.transform=`rotate(${F(-45,0,R(a)).toFixed(2)}deg) scale(${F(.65,1,a).toFixed(3)})`,d.style.filter=a<.98?`blur(${((1-a)*2.2).toFixed(2)}px)`:`none`,n<=.004||n>=.36)y.setAttribute(`d`,``),b.setAttribute(`d`,``),x.setAttribute(`d`,``),C.removeAttribute(`filter`),w.removeAttribute(`filter`),T.removeAttribute(`filter`),S.setAttribute(`opacity`,`1`);else{let e=P(n/.34,0,1),t=ee(e),r=F(22,64,L(.18,1,e)),i=F(38,134,t),a=F(299,304,t),o=F(301,306,t),s=ne(F(273,250,L(.15,1,e)),a,r,F(271,236,t),o,i,F(15,22,t));y.setAttribute(`d`,s),b.setAttribute(`d`,s),x.setAttribute(`d`,s);let c=e<.88?Math.sin(P(e/.88,0,1)*Math.PI):0,l=c*7.8;l>.2?(v.setAttribute(`stdDeviation`,l.toFixed(2)),C.setAttribute(`filter`,`url(#genie-goo)`),w.setAttribute(`filter`,`url(#genie-goo)`),T.setAttribute(`filter`,`url(#genie-goo)`)):(C.removeAttribute(`filter`),w.removeAttribute(`filter`),T.removeAttribute(`filter`));let u=1-L(.25,.35,n);y.setAttribute(`opacity`,u.toFixed(3)),b.setAttribute(`opacity`,u.toFixed(3)),x.setAttribute(`opacity`,u.toFixed(3)),S.setAttribute(`opacity`,(1-c*.92).toFixed(3))}if(n<=.2){f.style.opacity=`0`,f.style.transform=`translate3d(10px,-145px,-110px) rotateX(48deg) scale(0.24,0.32)`,f.classList.remove(`interactive`),p.style.opacity=`0`,p.style.filter=`none`;return}let o=P((n-.22)/.78,0,1),s=L(.22,.31,n),c=F(.26,1,z(o)),l=F(.32,1,R(o)),m=48*(1-L(.05,.96,o)**.92),h=F(-95,0,R(o))+16*Math.sin(P(o,0,1)*Math.PI)*L(.2,.7,o),g=F(-146,0,z(o))+4.5*Math.sin(P((o-.25)/.75,0,1)*Math.PI)*(1-o*.35),_=F(6,0,R(o)),D=Math.sin(P(o,0,1)*Math.PI),O=F(12,18,o)+D*10,k=F(24,42,o)+D*16,A=(F(.06,.085,o)+D*.025).toFixed(3),j=F(34,26,L(0,.6,o));f.style.opacity=s.toFixed(3),f.style.borderRadius=`${j.toFixed(1)}px`,f.style.transform=`translate3d(${_.toFixed(2)}px,${g.toFixed(2)}px,${h.toFixed(2)}px) rotateX(${m.toFixed(2)}deg) scale3d(${c.toFixed(4)},${l.toFixed(4)},1)`,f.style.boxShadow=`0 ${O.toFixed(1)}px ${k.toFixed(1)}px rgba(0,0,0,${A}), 0 4px 12px rgba(0,0,0,0.04)`;let N=t<0?L(.7,.98,n):L(.42,.84,n),I=(1-N)*11;p.style.opacity=N.toFixed(3),p.style.filter=I>.08?`blur(${I.toFixed(2)}px)`:`none`,f.classList.toggle(`interactive`,n>.78&&E)}function re(e){j||(j=e);let t=Math.min(e-j,50);j=e,k=P(k+t/(D>0?Fe:Ie),0,1),O=D>0?te(k):V(k),U(O,D),k>=1?(O=+(D>0),U(O,D),A=null,j=0):A=requestAnimationFrame(re)}function W(e){_.forEach((t,n)=>t.tabIndex=n===e?0:-1),_[e]&&_[e].focus({preventScroll:!0})}function G(){l.setAttribute(`aria-label`,E?N.close:N.open)}function K(e){E!==e&&(E=e,D=E?1:-1,l.setAttribute(`aria-expanded`,String(E)),G(),_.forEach((e,t)=>e.tabIndex=E&&t===0?0:-1),E||(M=null,m.classList.remove(`visible`),f.contains(s.activeElement)&&l.focus({preventScroll:!0})),i?.(E),I()?ie():(k=E?H(te,O,!1):H(V,O,!0),A||(j=0,A=requestAnimationFrame(re))))}function ie(){cancelAnimationFrame(A),A=null,j=0,k=1,O=+!!E,U(O,D)}l.addEventListener(`click`,e=>{e.stopPropagation(),!E&&e.detail===0&&(M=0),K(!E)}),l.addEventListener(`keydown`,e=>{(e.key===`ArrowDown`||e.key===`ArrowUp`)&&(e.preventDefault(),M=e.key===`ArrowDown`?0:_.length-1,E?(W(M),M=null):K(!0))}),f.addEventListener(`keydown`,e=>{let t=_.indexOf(s.activeElement),n;e.key===`ArrowDown`&&(n=(t+1)%_.length),e.key===`ArrowUp`&&(n=(t+_.length-1)%_.length),e.key===`Home`&&(n=0),e.key===`End`&&(n=_.length-1),n!==void 0&&(e.preventDefault(),W(n))}),f.addEventListener(`focusout`,()=>{setTimeout(()=>{E&&!f.contains(s.activeElement)&&s.activeElement!==l&&K(!1)},0)}),_.forEach(e=>{e.addEventListener(`pointerenter`,()=>{E&&(m.style.transform=`translate3d(0,${Number(e.dataset.index)*Z}px,0)`,m.classList.add(`visible`))}),e.addEventListener(`focus`,()=>{m.style.transform=`translate3d(0,${Number(e.dataset.index)*Z}px,0)`,m.classList.add(`visible`)}),e.addEventListener(`click`,t=>{if(t.stopPropagation(),!E||O<=.78)return;let n=e.dataset.action;K(!1),r?.(n)})}),p.addEventListener(`pointerleave`,()=>{p.contains(s.activeElement)||m.classList.remove(`visible`)}),h.addEventListener(`keydown`,e=>{e.key===`Escape`&&E&&(K(!1),l.focus({preventScroll:!0}))});function ae(e,t){let n=_.find(t=>t.dataset.action===e);return n?(n.dataset.checked=String(!!t),n.setAttribute(`aria-checked`,String(!!t)),!0):!1}function oe(e,t){let n=_.find(t=>t.dataset.action===e)?.querySelector(`.menu-item-label`);return n?(n.textContent=t,!0):!1}function q(e){N={...N,...e},G()}function se(e){g&&(g.textContent=e,g.hidden=!e)}function J(e){c.dir=e===`rtl`?`rtl`:`ltr`}return _.forEach(e=>e.tabIndex=-1),G(),U(0,-1),{open:()=>K(!0),close:()=>K(!1),toggle:()=>K(!E),isOpen:()=>E,setChecked:ae,setLabel:oe,setLabels:q,setBadge:se,setDirection:J,refresh:()=>{I()&&ie()},destroy(){cancelAnimationFrame(A),o.destroy()}}}var $=`music:toggle`,We=`<svg width="19" height="19" viewBox="0 0 20 20" fill="none">
   <path d="M8.1 15.1V5.9l7.1-1.55v9.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -418,7 +522,26 @@ html[dir="rtl"] .panel h1{font-size:clamp(30px,3.2vw,46px)}
 </svg>`,Ge=`<svg width="19" height="19" viewBox="0 0 20 20" fill="none">
   <circle cx="10" cy="10" r="7.4" stroke="currentColor" stroke-width="1.6" />
   <path d="M2.7 10h14.6M10 2.6c2 2.2 3 4.6 3 7.4s-1 5.2-3 7.4c-2-2.2-3-4.6-3-7.4s1-5.2 3-7.4z" stroke="currentColor" stroke-width="1.4" />
-</svg>`;function Ke(e,t){if(e.classList?.contains(`on`))return!0;try{return t?.__music?.state?.().on===!0}catch{return!1}}function qe({doc:e=globalThis.document,win:t=globalThis.window,mount:n=Ue}={}){let r=e.getElementById(`soundDock`),i=e.getElementById(`languageSelect`),a=e.getElementById(`musicBtn`);if(!r||!i||!a)return globalThis.console&&console.warn(`[soundDock] 缺少 #soundDock / #languageSelect / #musicBtn，控制组件未启用`),null;let o=(e,n)=>{try{let r=t?.__i18n?.t?.(e);return typeof r==`string`&&r!==e?r:n}catch{return n}},s=Array.from(i.options||[]),c=()=>i.value,l=()=>Ke(a,t),u=[{action:$,role:`menuitemcheckbox`,label:o(`controls.music`,`音乐`),icon:We,checked:l()},...s.map(e=>({action:`lang:${e.value}`,role:`menuitemradio`,label:(e.textContent||e.value).trim(),icon:Ge,lang:e.getAttribute?.(`lang`)||e.value,dir:e.getAttribute?.(`dir`)||`auto`,checked:e.value===c()}))],d;try{d=n(r,{items:u,onAction:e=>h(e)})}catch(e){return r.classList.add(`fallback`),i.hidden=!1,a.hidden=!1,globalThis.console&&console.warn(`[soundDock] 组件初始化失败，已回退到原生控件`,e),null}let f=()=>{d.setChecked($,l()),s.forEach(e=>{d.setChecked(`lang:${e.value}`,e.value===c())})},p=()=>{d.setBadge(Me(c())),d.setDirection(e.documentElement?.dir),d.setLabel($,o(`controls.music`,`音乐`)),d.setLabels({open:o(`a11y.dockOpen`,`打开音乐与语言菜单`),close:o(`a11y.dockClose`,`关闭菜单`)}),f()},m=e=>{if(!e||i.value===e||!Array.from(i.options||[]).some(t=>t.value===e))return!1;i.value=e;let n=t?.Event||globalThis.Event;return i.dispatchEvent(new n(`input`,{bubbles:!0})),i.dispatchEvent(new n(`change`,{bubbles:!0})),!0};function h(e){if(e===`music:toggle`)a.click();else return e.startsWith(`lang:`)?m(e.slice(5)):!1}let g=e=>{d.isOpen()&&((typeof e.composedPath==`function`?e.composedPath():[]).includes(r)||d.close())},_=e=>{e.key===`Escape`&&d.isOpen()&&d.close()},v=()=>p(),y=e=>d.setChecked($,typeof e?.detail?.on==`boolean`?e.detail.on:l());return e.addEventListener(`pointerdown`,g,!0),e.addEventListener(`keydown`,_),t?.addEventListener?.(`birthday:languagechange`,v),t?.addEventListener?.(`birthday:musicchange`,y),p(),{menu:d,syncLanguage:p,syncChecked:f,setLanguage:m,close:()=>d.close(),destroy(){e.removeEventListener?.(`pointerdown`,g,!0),e.removeEventListener?.(`keydown`,_),t?.removeEventListener?.(`birthday:languagechange`,v),t?.removeEventListener?.(`birthday:musicchange`,y),d.destroy()}}}if(typeof document<`u`){let e=()=>{document.getElementById(`soundDock`)&&qe()};document.readyState===`loading`?document.addEventListener(`DOMContentLoaded`,e,{once:!0}):e()}</script>
+</svg>`;function Ke(e,t){if(e.classList?.contains(`on`))return!0;try{return t?.__music?.state?.().on===!0}catch{return!1}}function qe({doc:e=globalThis.document,win:t=globalThis.window,mount:n=Ue}={}){let r=e.getElementById(`soundDock`),i=e.getElementById(`languageSelect`),a=e.getElementById(`musicBtn`);if(!r||!i||!a)return globalThis.console&&console.warn(`[soundDock] 缺少 #soundDock / #languageSelect / #musicBtn，控制组件未启用`),null;let o=(e,n)=>{try{let r=t?.__i18n?.t?.(e);return typeof r==`string`&&r!==e?r:n}catch{return n}},s=Array.from(i.options||[]),c=()=>i.value,l=()=>Ke(a,t),u=[{action:$,role:`menuitemcheckbox`,label:o(`controls.music`,`音乐`),icon:We,checked:l()},...s.map(e=>({action:`lang:${e.value}`,role:`menuitemradio`,label:(e.textContent||e.value).trim(),icon:Ge,lang:e.getAttribute?.(`lang`)||e.value,dir:e.getAttribute?.(`dir`)||`auto`,checked:e.value===c()}))],d;try{d=n(r,{items:u,onAction:e=>h(e)})}catch(e){return r.classList.add(`fallback`),i.hidden=!1,a.hidden=!1,globalThis.console&&console.warn(`[soundDock] 组件初始化失败，已回退到原生控件`,e),null}let f=()=>{d.setChecked($,l()),s.forEach(e=>{d.setChecked(`lang:${e.value}`,e.value===c())})},p=()=>{d.setBadge(Me(c())),d.setDirection(e.documentElement?.dir),d.setLabel($,o(`controls.music`,`音乐`)),d.setLabels({open:o(`a11y.dockOpen`,`打开音乐与语言菜单`),close:o(`a11y.dockClose`,`关闭菜单`)}),f()},m=e=>{if(!e||i.value===e||!Array.from(i.options||[]).some(t=>t.value===e))return!1;i.value=e;let n=t?.Event||globalThis.Event;return i.dispatchEvent(new n(`input`,{bubbles:!0})),i.dispatchEvent(new n(`change`,{bubbles:!0})),!0};function h(e){if(e===`music:toggle`)a.click();else return e.startsWith(`lang:`)?m(e.slice(5)):!1}let g=e=>{d.isOpen()&&((typeof e.composedPath==`function`?e.composedPath():[]).includes(r)||d.close())},_=e=>{e.key===`Escape`&&d.isOpen()&&d.close()},v=()=>p(),y=e=>d.setChecked($,typeof e?.detail?.on==`boolean`?e.detail.on:l());return e.addEventListener(`pointerdown`,g,!0),e.addEventListener(`keydown`,_),t?.addEventListener?.(`birthday:languagechange`,v),t?.addEventListener?.(`birthday:musicchange`,y),p(),{menu:d,syncLanguage:p,syncChecked:f,setLanguage:m,close:()=>d.close(),destroy(){e.removeEventListener?.(`pointerdown`,g,!0),e.removeEventListener?.(`keydown`,_),t?.removeEventListener?.(`birthday:languagechange`,v),t?.removeEventListener?.(`birthday:musicchange`,y),d.destroy()}}}
+// R74：独立菜单在 Shadow DOM 内渲染。同步系统偏好并让进行中的动画立刻落位。
+function mountBirthdayDock(){
+  const host=document.getElementById('soundDock');
+  if(!host)return;
+  const controller=qe();
+  const surface=host.querySelector('.dock-surface');
+  if(!controller||!surface)return;
+  const preference=matchMedia('(prefers-reduced-motion: reduce)');
+  function syncMotion(){
+    surface.dataset.reducedMotion=String(preference.matches);
+    controller.menu.refresh();
+  }
+  if(preference.addEventListener)preference.addEventListener('change',syncMotion);
+  else preference.addListener(syncMotion);
+  syncMotion();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountBirthdayDock,{once:true});
+else mountBirthdayDock();
+</script>
 </head>
 <body>
 <div id="soundDock" class="dock">
@@ -452,7 +575,7 @@ html[dir="rtl"] .panel h1{font-size:clamp(30px,3.2vw,46px)}
 <script>
 (function(){
 "use strict";
-var el=document.getElementById("intro");
+var el=document.getElementById("intro"), motion=window.matchMedia("(prefers-reduced-motion:reduce)");
 var I=window.__intro={active:true,ready:false,cbs:[],onReady:function(f){I.ready?f():I.cbs.push(f)}};
 function fireReady(){ if(I.ready)return; I.ready=true; var c=I.cbs; I.cbs=[]; c.forEach(function(f){try{f()}catch(e){if(window.console)console.log(e)}}); }
 if(/[?&]nointro/.test(location.search)||location.hash==="#cake"){ el.parentNode.removeChild(el); I.active=false; I.ready=true; return; }
@@ -598,15 +721,25 @@ function fillFrame(t,now){
   fx.drawImage(fBase,0,0);
   for(var j=fDone;j<FC.length&&FC[j].t<=t;j++){ var k=(t-FC[j].t)/.2; fDraw(fx,FC[j],pop(k),Math.min(1,k*3)); }
 }
-build(); layout(); fillLayout(); window.__intro.n=N; window.addEventListener("resize",function(){ layout(); fillLayout(); });
+build(); layout(); fillLayout(); window.__intro.n=N;
+var resizeFrame=0;
+function resizeIntro(){
+  if(resizeFrame)return;
+  resizeFrame=requestAnimationFrame(function(){
+    resizeFrame=0;
+    if(L.W===innerWidth && L.H===innerHeight && fDpr===Math.min(2,devicePixelRatio||1))return;
+    layout(); fillLayout();
+  });
+}
+window.addEventListener("resize",resizeIntro);
 // the starting pile: the first few cards already sit at the top of the heart
 function show(c,anim){ if(c.shown)return; c.shown=true; place(c); if(anim)c.el.classList.add("in"); stage.appendChild(c.el); fitCardText(c); }
 for(var k=0;k<PRE;k++)show(cards[k],false);
-var started=false,next=PRE;
+var started=false,next=PRE,raf=0,fadeTimer,removeTimer;
 function frame(now){
-  if(!started){ T0=0; requestAnimationFrame(frame); return; }
+  if(!el.isConnected)return;
   if(!T0)T0=now; var t=(now-T0)/1000+cards[PRE].t;
-  if(I.paused){ requestAnimationFrame(frame); return; }
+  if(I.paused){ raf=requestAnimationFrame(frame); return; }
   while(next<N&&cards[next].t<=t){ show(cards[next],t-cards[next].t<.3); next++; }
   if(t>=UNR0){ var ug=Math.min(N,Math.floor(N*Math.min(1,(t-UNR0)/(UNR1-UNR0)))); while(unr<ug){ cards[unr].el.classList.add("gone"); unr++; } }
   fillFrame(t,now);
@@ -615,20 +748,63 @@ function frame(now){
   if(t>=centerT-.15&&!el.classList.contains("settle"))el.classList.add("settle");
   if(t>=centerT&&!center.classList.contains("on"))center.classList.add("on");
   if(t>=goT&&!shown){ shown=true; exit(); }
-  if(I.active||exitT&&now-exitT<1400)requestAnimationFrame(frame);
+  if(el.isConnected&&(I.active||exitT&&now-exitT<1400))raf=requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
-function begin(){ if(started)return; started=true; T0=0; el.classList.add("started"); try{ if(window.__introAudio)window.__introAudio.start(); }catch(e){} }
+function begin(){
+  if(started||!I.active)return;
+  started=true; T0=0; el.classList.add("started");
+  var tap=document.getElementById("iTap"), moveFocus=document.activeElement===tap;
+  tap.inert=true;
+  try{ if(window.__introAudio)window.__introAudio.start(); }catch(e){}
+  if(motion.matches){exit();return;}
+  go.classList.add("on");
+  if(moveFocus)go.focus({preventScroll:true});
+  raf=requestAnimationFrame(frame);
+}
 I.begin=begin;
 document.getElementById("iTap").addEventListener("click",function(e){ e.stopPropagation(); begin(); });
 el.addEventListener("click",function(){ if(!started)begin(); });
-I.seek=function(sec){ if(!started){ started=true; el.classList.add("started"); } T0=performance.now()-(sec-cards[PRE].t)*1000; };
-function exit(){
-  if(!I.active)return; I.active=false; window.__introHold=false; fireReady(); try{if(window.__introAudio)window.__introAudio.toCake();}catch(e){}
+I.seek=function(sec){ if(!I.active)return; if(motion.matches){exit();return;} if(!started){ started=true; el.classList.add("started"); raf=requestAnimationFrame(frame); } T0=performance.now()-(sec-cards[PRE].t)*1000; };
+function removeIntro(){
+  if(!el.isConnected)return;
+  clearTimeout(fadeTimer); clearTimeout(removeTimer); cancelAnimationFrame(raf); cancelAnimationFrame(resizeFrame);
+  window.removeEventListener("resize",resizeIntro);
+  window.removeEventListener("birthday:languagechange",refreshIntroLanguage);
+  if(motion.removeEventListener)motion.removeEventListener("change",onMotion);
+  else motion.removeListener(onMotion);
+  el.remove();
+  document.documentElement.classList.remove("fromIntro","fromIntroGo");
+  window.dispatchEvent(new Event("birthday:entered"));
+}
+function onMotion(){
+  if(!motion.matches)return;
+  if(!I.active)removeIntro();
+  else if(started)exit();
+}
+if(motion.addEventListener)motion.addEventListener("change",onMotion);
+else motion.addListener(onMotion);
+function exit(shortcut){
+  if(!I.active)return;
+  I.active=false; el.inert=true; window.__introHold=false; fireReady();
+  window.dispatchEvent(new Event("birthday:resume"));
+  try{if(window.__introAudio)window.__introAudio.toCake();}catch(e){}
+  if(motion.matches){removeIntro();return;}
+  if(shortcut){
+    // 停在当前的卡片画面，等舞台首次绘制后只淡出这一层。
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(function(){
+      el.classList.add("quick","out");
+      el.addEventListener("transitionend",function(e){
+        if(e.target===el && e.propertyName==="opacity")removeIntro();
+      });
+      removeTimer=setTimeout(removeIntro,350);
+    });
+    return;
+  }
   // cinematic exit: the card swells into light, the little cards scatter outward, the light opens onto the cake
   exitT=performance.now(); el.classList.add("leave"); try{ document.documentElement.classList.add("fromIntro"); }catch(e){}
-  setTimeout(function(){ el.classList.add("out"); try{ document.documentElement.classList.add("fromIntroGo"); }catch(e){} },520);
-  setTimeout(function(){ if(el.parentNode)el.parentNode.removeChild(el); try{ document.documentElement.classList.remove("fromIntro","fromIntroGo"); }catch(e){} },2200);
+  fadeTimer=setTimeout(function(){ el.classList.add("out"); try{ document.documentElement.classList.add("fromIntroGo"); }catch(e){} },520);
+  removeTimer=setTimeout(removeIntro,2200);
 }
 I.exit=exit;
 function refreshIntroLanguage(){
@@ -643,7 +819,7 @@ function refreshIntroLanguage(){
   fSpr={};fDone=0;fStatic=0;fbx.setTransform(1,0,0,1,0,0);fbx.clearRect(0,0,fBase.width,fBase.height);
 }
 window.addEventListener("birthday:languagechange",refreshIntroLanguage);
-go.addEventListener("click",function(e){ e.stopPropagation(); exit(); });
+go.addEventListener("click",function(e){ e.stopPropagation(); exit(true); });
 })();
 </script>
 
@@ -658,10 +834,10 @@ go.addEventListener("click",function(e){ e.stopPropagation(); exit(); });
   <div class="cd" id="cd"></div>
   <div class="btnRow"><button type="button" class="letterBtn tap" id="letterBtn" data-i18n="letter.button">给苏暖暖的一封信</button><a class="bloomBtn tap" id="bloomBtn" hidden style="display:none"></a></div>
 </div>
-<div class="nogl" id="nogl" data-i18n="feedback.fallback">苏暖暖的浏览器暂时无法显示 3D 星河，先送苏暖暖一个简单版的蛋糕</div>
 <div class="bottom">
-  <div class="wishMsg" id="wishMsg"><span data-i18n="feedback.wish">愿望收到啦！希望苏暖暖天天开心，永远幸福</span><a class="wishGo" id="wishGo" hidden style="display:none"></a><small data-i18n="feedback.relight">再点一下蜡烛，可以重新点亮</small></div>
-  <button type="button" class="hint" id="hint" data-i18n="feedback.hint">许个愿，吹灭蜡烛</button>
+  <div class="wishMsg" id="wishMsg" role="status"><span data-i18n="feedback.wish">愿望收到啦！希望苏暖暖天天开心，永远幸福</span><a class="wishGo" id="wishGo" hidden style="display:none"></a></div>
+  <div class="nogl" id="nogl" data-i18n="feedback.fallback">苏暖暖的浏览器暂时无法显示 3D 星河，先送苏暖暖一个简单版的蛋糕</div>
+  <button type="button" class="hint" id="hint"><span data-i18n="feedback.hint">许个愿，吹灭蜡烛</span><span data-i18n="feedback.relight">再点一下蜡烛，可以重新点亮</span></button>
   <div class="bar" id="bar">
     <button type="button" data-fx="galaxy" data-i18n-aria-label="controls.fx.galaxy" aria-label="星河" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span data-i18n="controls.fx.galaxy">星河</span></button>
     <button type="button" data-fx="snow" data-i18n-aria-label="controls.fx.snow" aria-label="小雪" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/></svg><span data-i18n="controls.fx.snow">小雪</span></button>
@@ -669,10 +845,10 @@ go.addEventListener("click",function(e){ e.stopPropagation(); exit(); });
     <button type="button" data-fx="halo" data-i18n-aria-label="controls.fx.halo" aria-label="奇幻光环" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span data-i18n="controls.fx.halo">奇幻光环</span></button>
   </div>
 </div>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="letterTitle" aria-describedby="letterBody">
+<div class="modal" id="modal" inert role="dialog" aria-modal="true" aria-labelledby="letterTitle" aria-describedby="letterBody">
   <div class="paper">
     <button type="button" class="close" id="closeBtn" data-i18n-aria-label="letter.close" aria-label="关闭信件">×</button>
-    <div class="paperScroll" id="letterBody">
+    <div class="paperScroll" id="letterBody" tabindex="0">
       <h2 id="letterTitle" data-i18n="letter.title">致特别的苏暖暖：</h2>
       <p data-i18n="letter.body.0">生日快乐！新的一岁到啦，先给苏暖暖一个大大的拥抱。</p>
       <p data-i18n="letter.body.1">有苏暖暖在的日子，总是多了很多温暖和笑声。那些一起分享的开心和烦恼，都让平凡的日子变得闪闪发光。</p>
@@ -751,6 +927,15 @@ tick(); setInterval(tick, 1000);
 window.addEventListener("birthday:languagechange",tick);
 
 /* ---------- letter ---------- */
+var motion=window.matchMedia("(prefers-reduced-motion:reduce)");
+if(window.__intro && window.__intro.active){
+  var controls=[$("stage"),$("fallback2d"),$("panel"),document.querySelector(".bottom")];
+  controls.forEach(function(el){el.inert=true;});
+  window.addEventListener("birthday:entered",function(){
+    controls.forEach(function(el){el.inert=false;});
+    if(document.activeElement===document.body)$("hint").focus({preventScroll:true});
+  },{once:true});
+}
 var letterReturnFocus = null, letterInertState = [];
 function setLetterBackgroundInert(active){
   if(active){
@@ -766,20 +951,38 @@ function setLetterBackgroundInert(active){
     letterInertState = [];
   }
 }
+// 只测量未变换的纸张。关到一半重新打开时，浏览器从当前矩阵反向过渡。
+function placeLetter(){
+  var paper=$("modal").querySelector(".paper"), source=$("letterBtn").getBoundingClientRect();
+  var x=source.left+source.width/2-paper.offsetLeft, y=source.top+source.height/2-paper.offsetTop;
+  var w=paper.offsetWidth, h=paper.offsetHeight;
+  var clamp=function(v,min,max){return Math.min(max,Math.max(min,v));};
+  paper.style.setProperty("--paper-origin",clamp(x,0,w)+"px "+clamp(y,0,h)+"px");
+  paper.style.setProperty("--paper-x",clamp((x-w/2)*.05,-14,14)+"px");
+  paper.style.setProperty("--paper-y",clamp((y-h/2)*.05,-12,12)+"px");
+}
 function openLetter(){
   var modal = $("modal");
   if(modal.classList.contains("show")) return;
-  letterReturnFocus = document.activeElement;
+  letterReturnFocus = $("letterBtn");
+  placeLetter();
   setLetterBackgroundInert(true);
+  modal.inert=false;
   modal.classList.add("show");
-  $("closeBtn").focus();
+  $("closeBtn").focus({preventScroll:true});
 }
+window.addEventListener("resize",function(){
+  if($("modal").classList.contains("show"))placeLetter();
+});
 function closeLetter(){
   var modal = $("modal");
   if(!modal.classList.contains("show")) return;
+  modal.inert=true;
   modal.classList.remove("show");
   setLetterBackgroundInert(false);
-  if(letterReturnFocus) letterReturnFocus.focus();
+  window.dispatchEvent(new Event("birthday:resume"));
+  if(letterReturnFocus) letterReturnFocus.focus({preventScroll:true});
+  letterReturnFocus=null;
 }
 function trapLetterFocus(e){
   if(e.key !== "Tab" || !$("modal").classList.contains("show")) return;
@@ -1005,7 +1208,7 @@ function setMusic(on){
   else { userOff = true; clearTimeout(duckTimer); stopVoices(); SP.stop(.4); musicUI(false); }
 }
 function playTrack(id, fade){ trackIdx = trackById(id); if (userOff) return; SP.play(id, fade == null ? 2 : fade); }
-window.__introAudio = {start:function(){ introStarted = true; SP.unlock(); playTrack("song3", 1.2); }, toCake:function(){ playTrack("song1", 2); }};
+window.__introAudio = {start:function(){ introStarted = true; SP.unlock(); if(!motion.matches) playTrack("song3", 1.2); }, toCake:function(){ playTrack("song1", 2); }};
 // first real gesture anywhere starts the song for the current view; retried until audio actually runs
 SongPlayer.gestures(function(e){
   SP.unlock();
@@ -1013,7 +1216,6 @@ SongPlayer.gestures(function(e){
   if (e && e.target && e.target.closest && e.target.closest("#musicBtn")) return;
   var id = pageTrack(); if (id && !SP.playing()) playTrack(id, 2);
 }, function(){ return userOff || (SP.running() && SP.playing()); });
-(function(){ var ig = document.getElementById("iGo"); if (ig) ig.addEventListener("click", function(){ playTrack("song1", 2); }); })();
 $("musicBtn").addEventListener("click", function(e){ e.stopPropagation(); setMusic(!musicOn); });
 // straight to the cake (#cake, ?nointro, or back from the bloom page): try to start right away, WeChat can without a tap
 if (!(window.__intro && window.__intro.active)){
@@ -1055,6 +1257,7 @@ function openBloom(e){
 }
 function closeBloom(fromPop){
   if (!bloomOpen) return; bloomOpen = false; window.__introHold = false;
+  window.dispatchEvent(new Event("birthday:resume"));
   if (!fromPop && bloomPushed){ bloomPushed = false; try{ history.back(); }catch(e){} } else bloomPushed = false;
   if (!userOff) playTrack("song1", 2);
   var w = bloomWrap; bloomWrap = null; bloomFrame = null;
@@ -1077,18 +1280,115 @@ window.__music = {tracks:TRACKS, sp:SP, state:function(){ var s = SP.state(); s.
 
 /* ---------- UI state shared by 3D and 2D ---------- */
 var lit = true, msgTimer = null;
+// 烛光与舞台效果都从当前亮度趋近目标，按帧间隔计算。
+function approach(v, target, rate, dt){ return v + (target - v)*(1-Math.exp(-rate*dt)); }
+function dismissWish(){
+  clearTimeout(msgTimer);
+  $("wishMsg").classList.remove("vis","show");
+}
 function showWish(){
-  var m = $("wishMsg"); clearTimeout(msgTimer);
-  $("hint").style.display = "none"; m.classList.add("show"); $("bloomBtn").classList.add("glow");
-  requestAnimationFrame(function(){ m.classList.add("vis"); });
-  msgTimer = setTimeout(function(){ m.classList.remove("vis");
-    setTimeout(function(){ if (lit) return; m.classList.remove("show"); $("hint").style.display = ""; $("hint").textContent = tr("feedback.relight","重新点亮蜡烛"); }, 650); }, 7000);
+  clearTimeout(msgTimer);
+  $("hint").classList.add("relight");
+  $("bloomBtn").classList.add("glow");
+  $("wishMsg").classList.add("show","vis");
+  msgTimer = setTimeout(dismissWish, 7000);
 }
 function hideWish(){
-  var m = $("wishMsg"); clearTimeout(msgTimer); m.classList.remove("vis","show");
-  $("hint").style.display = ""; $("hint").textContent = tr("feedback.hint","许个愿，吹灭蜡烛");
+  dismissWish();
+  $("hint").classList.remove("relight");
+  $("bloomBtn").classList.remove("glow");
 }
-window.addEventListener("birthday:languagechange",function(){ $("hint").textContent = tr(lit?"feedback.hint":"feedback.relight",lit?"许个愿，吹灭蜡烛":"重新点亮蜡烛"); });
+
+// 提示显隐前后预留同一块舞台，仅在重排时测量。短横屏把蛋糕放在标题旁边。
+function cakeBounds(width,height){
+  var rtl=document.documentElement.dir==="rtl";
+  var compact=matchMedia("(max-height:500px) and (orientation:landscape) and (max-width:899px)").matches;
+  var desktop=matchMedia("(min-width:900px) and (min-aspect-ratio:1/1)").matches;
+  var panel=$("panel"), bottom=document.querySelector(".bottom").offsetTop;
+  var top=desktop ? 64 : compact ? parseFloat(getComputedStyle(panel).paddingTop) : panel.offsetTop+panel.offsetHeight+8;
+  var reserve=compact ? 8 : Math.max($("wishMsg").offsetHeight,$("nogl").offsetHeight)+18;
+  var w=width*(desktop ? .62 : compact ? .5 : 1), h=Math.max(72,Math.min(height,bottom)-top-reserve);
+  return {cx:rtl ? w/2 : width-w/2, cy:top+h/2, w:w, h:h};
+}
+
+// R77 单帧合并布局和绘制。只累加连续可见的帧间隔，切换页面或读信后从静止画面衔接。
+function stageFrames(render,layout){
+  var pending=0, dirty=true, last=null;
+  function draw(t){
+    pending=0;
+    if(document.hidden)return;
+    if(dirty){ dirty=false; layout(); }
+    var elapsed=last===null ? 0 : Math.max(0,(t-last)/1000);
+    render(elapsed);
+    last=null;
+    if(!motion.matches && !window.__introHold && !$("modal").classList.contains("show")){
+      last=t;
+      requestDraw();
+    }
+  }
+  function requestDraw(){
+    if(!pending&&!document.hidden)pending=requestAnimationFrame(draw);
+  }
+  function relayout(){ dirty=true; requestDraw(); }
+  function resume(){
+    last=null;
+    if(document.hidden){ cancelAnimationFrame(pending); pending=0; }
+    else requestDraw();
+  }
+  if(motion.addEventListener)motion.addEventListener("change",resume);
+  else motion.addListener(resume);
+  document.addEventListener("visibilitychange",resume);
+  window.addEventListener("birthday:resume",resume);
+  window.addEventListener("birthday:languagechange",relayout);
+  window.addEventListener("resize",relayout);
+  window.addEventListener("orientationchange",relayout);
+  requestDraw.layout=relayout;
+  requestDraw();
+  return requestDraw;
+}
+
+// 2D 与 3D 共用一次指针会话。越过阈值后即便移回按下处，也不再算作轻点。
+function bindCakeGestures(el,tap,orbit){
+  var drag=null;
+  if(!window.PointerEvent){
+    el.addEventListener("click",function(e){ tap(e.clientX,e.clientY); });
+    return;
+  }
+  function finish(stop){
+    if(!drag)return;
+    var id=drag.id;
+    drag=null;
+    if(orbit)orbit.end(stop);
+    if(el.hasPointerCapture(id))el.releasePointerCapture(id);
+  }
+  function cancel(){ finish(true); }
+  document.addEventListener("pointerdown",function(e){ if(drag && drag.id!==e.pointerId)cancel(); },true);
+  el.addEventListener("pointerdown",function(e){
+    if(!e.isPrimary || e.button!==0 || drag)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,last:e.timeStamp,moved:false};
+    el.setPointerCapture(e.pointerId);
+    if(orbit)orbit.start();
+  });
+  el.addEventListener("pointermove",function(e){
+    if(!drag || drag.id!==e.pointerId)return;
+    var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if(!drag.moved && Math.hypot(dx,dy)<8)return;
+    if(orbit)orbit.move(dx,dy,Math.max(.008,(e.timeStamp-drag.last)/1000));
+    drag.moved=true; drag.x=e.clientX; drag.y=e.clientY; drag.last=e.timeStamp;
+  });
+  el.addEventListener("pointerup",function(e){
+    if(!drag || drag.id!==e.pointerId)return;
+    var d=drag;
+    finish(motion.matches || e.timeStamp-d.last>80);
+    if(!d.moved && e.timeStamp-d.start<500 && Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)tap(d.x,d.y);
+  });
+  ["pointercancel","lostpointercapture"].forEach(function(type){
+    el.addEventListener(type,function(e){ if(drag && drag.id===e.pointerId)cancel(); });
+  });
+  window.addEventListener("blur",cancel);
+  window.addEventListener("resize",cancel);
+  document.addEventListener("visibilitychange",function(){ if(document.hidden)cancel(); });
+}
 
 /* ---------- WebGL check ---------- */
 function hasWebGL(){
@@ -1569,46 +1869,51 @@ function burst(){
 /* --- effects toggles --- */
 var fx = {galaxy:false, snow:false, meteor:false, halo:false}, fxLevel = {galaxy:0, snow:0, meteor:0, halo:0};
 Array.prototype.forEach.call(document.querySelectorAll(".bar button"), function(b){
-  b.addEventListener("click", function(e){ e.stopPropagation(); var k = b.getAttribute("data-fx"); fx[k] = !fx[k]; b.classList.toggle("on", fx[k]); b.setAttribute("aria-pressed", String(fx[k])); });
+  b.addEventListener("click", function(e){ e.stopPropagation(); var k = b.getAttribute("data-fx"); fx[k] = !fx[k]; b.classList.toggle("on", fx[k]); b.setAttribute("aria-pressed", String(fx[k])); redraw(); });
 });
 
 /* --- blow / relight --- */
 var flameLevel = 1;
 function blow(){
-  if (!lit) return; lit = false; burst(); smokeOn = 2.2; emberT = 2.5; showWish();
+  if (!lit) return; lit = false; if(!motion.matches){ burst(); smokeOn = 2.2; emberT = 2.5; } showWish(); redraw();
   musicBoxMoment();
 }
-function relight(){ if (lit) return; lit = true; hideWish(); stopVoices(); unduckSong(); }
+function relight(){ if (lit) return; lit = true; hideWish(); stopVoices(); unduckSong(); redraw(); }
 function toggleCandle(){ if (lit) blow(); else relight(); }
 $("hint").addEventListener("click", function(e){ e.stopPropagation(); toggleCandle(); });
 
 /* --- drag to orbit, tap to blow --- */
-var el = renderer.domElement, drag = null, yaw = 0, pitch = 0, yawV = 0, autoT = 0, idle = 0;
+var el = renderer.domElement, drag = false, yaw = 0, pitch = 0, yawV = 0, idle = 0;
 var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 var hitTargets = [side, cap, candle, flameOuter, glow, topBorder, plate];
-function ptr(e){ var t = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0]) || e; return {x:t.clientX, y:t.clientY}; }
-function down(e){ var p = ptr(e); drag = {x:p.x, y:p.y, sx:p.x, sy:p.y, t:Date.now(), moved:0}; }
-function move(e){
-  if (!drag) return; var p = ptr(e), dx = p.x-drag.x, dy = p.y-drag.y; drag.x = p.x; drag.y = p.y;
-  drag.moved += Math.abs(dx)+Math.abs(dy);
-  yaw += dx*.008; yawV = dx*.008; pitch = Math.max(-.35, Math.min(.5, pitch + dy*.005)); idle = 0;
-  if (e.cancelable) e.preventDefault();
+function tapCake(x,y){
+  var r = el.getBoundingClientRect();
+  ndc.set((x-r.left)/r.width*2-1, -((y-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera);
+  if (ray.intersectObjects(hitTargets, false).length) toggleCandle();
 }
-function up(e){
-  if (!drag) return; var d = drag; drag = null;
-  if (d.moved < 8 && Date.now()-d.t < 500){
-    var r = el.getBoundingClientRect(); ndc.set((d.sx-r.left)/r.width*2-1, -((d.sy-r.top)/r.height)*2+1);
-    ray.setFromCamera(ndc, camera);
-    var hits = ray.intersectObjects(hitTargets, false);
-    if (hits.length) toggleCandle();
-  }
-}
-el.addEventListener("mousedown", down); window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
-el.addEventListener("touchstart", down, {passive:true}); el.addEventListener("touchmove", move, {passive:false}); el.addEventListener("touchend", up);
-el.style.cursor = "grab";
+bindCakeGestures(el,tapCake,{
+  start:function(){ drag=true; yawV=0; el.style.cursor="grabbing"; },
+  move:function(dx,dy,seconds){
+    yaw+=dx*.008;
+    pitch=Math.max(-.35,Math.min(.5,pitch+dy*.005));
+    var speed=Math.max(-4,Math.min(4,dx*.008/seconds));
+    yawV=motion.matches ? 0 : yawV+(speed-yawV)*(1-Math.exp(-seconds*36));
+    idle=0;
+    redraw();
+  },
+  end:function(stop){ drag=false; if(stop)yawV=0; el.style.cursor="grab"; }
+});
+el.style.cursor="grab";
 
 /* --- optional bloom post-processing --- */
-var composer = null, bloomPass = null, BLOOM_BASE = .55, perfT = 0, perfN = 0, perfStrikes = 0;
+var composer = null, bloomPass = null, BLOOM_BASE = .55, perfT = 0, perfN = 0, resolution = 1;
+function dropBloom(){
+  if(!composer)return;
+  composer.passes.forEach(function(pass){ if(pass.dispose)pass.dispose(); });
+  composer.dispose();
+  composer=null; bloomPass=null;
+}
 try{
   var gl2 = renderer.capabilities.isWebGL2;
   if (X && X.EffectComposer && gl2 && !/[?&]nobloom/.test(location.search)){
@@ -1619,17 +1924,25 @@ try{
     composer.addPass(bloomPass);
     composer.addPass(new X.OutputPass());
   }
-}catch(e){ composer = null; bloomPass = null; }
+}catch(e){ dropBloom(); }
 var zoom = 1;
 
 /* --- layout --- */
-var viewW = 1, viewH = 1, isDesk = false;
+var viewW = 0, viewH = 0, isDesk = false;
 function layout(){
-  var r = stage.getBoundingClientRect(); viewW = Math.max(1, r.width); viewH = Math.max(1, r.height);
+  // 开场有整层缩放。光栅尺寸始终以未变换的 CSS 像素为准，避免结束时跳动或放大。
+  var width=Math.max(1,stage.clientWidth), height=Math.max(1,stage.clientHeight);
+  var ratio=Math.min(window.devicePixelRatio||1,2)*resolution;
+  if(width!==viewW || height!==viewH || PR!==ratio){
+    viewW=width; viewH=height;
+    renderer.setDrawingBufferSize(viewW,viewH,ratio);
+    if(composer){
+      if(PR!==ratio)composer.setPixelRatio(ratio);
+      composer.setSize(viewW,viewH);
+    }
+    PR=ratio;
+  }
   isDesk = window.matchMedia("(min-width:900px) and (min-aspect-ratio:1/1)").matches;
-  var isShortLandscape = window.matchMedia("(max-height:500px) and (orientation:landscape) and (max-width:899px)").matches;
-  renderer.setSize(viewW, viewH, false);
-  if (composer){ composer.setPixelRatio(PR); composer.setSize(viewW, viewH); }
   var regionW = isDesk ? viewW*.62 : viewW;
   camera.aspect = regionW/viewH;
   var needHalfW = isDesk ? 3.4 : 2.45, needHalfH = isDesk ? 2.75 : 2.15;
@@ -1637,12 +1950,9 @@ function layout(){
   var dist, offY = 0, offX = 0;
   if (isDesk){ dist = Math.max(needHalfW/tanH, needHalfH/tanV) + 1.2; offX = (viewW*.69 - viewW/2) * (document.documentElement.dir === "rtl" ? 1 : -1); }
   else {
-    // portrait: the top part is covered by text and the bottom by the control bar
-    var panelH = $("panel").getBoundingClientRect().bottom + 8, barH = viewH - document.querySelector(".bottom").getBoundingClientRect().top + 30;
-    var minAvail = isShortLandscape ? 96 : 200;
-    var avail = Math.max(minAvail, viewH - panelH - barH), frac = avail / viewH;
-    dist = Math.max(needHalfW/tanH, needHalfH/(tanV*frac)) + .6;
-    var centerPx = panelH + avail/2; offY = -(centerPx - viewH/2);
+    var box=cakeBounds(viewW,viewH);
+    dist = Math.max(needHalfW*viewW/(tanH*box.w), needHalfH*viewH/(tanV*box.h)) + .6;
+    offX=viewW/2-box.cx; offY=viewH/2-box.cy;
   }
   dist *= zoom;
   camera.position.set(0, dist*(zoom < 1 ? .32 : .19), dist);
@@ -1650,34 +1960,45 @@ function layout(){
   if (zoom < 1){ offX = 0; offY = 0; }
   camera.aspect = viewW/viewH; camera.setViewOffset(viewW, viewH, offX, offY, viewW, viewH);
   camera.updateProjectionMatrix();
-  for (var i=0;i<allMats.length;i++) allMats[i].uniforms.uScale.value = viewH * .55 / tanV * .045;
+  for (var i=0;i<allMats.length;i++){
+    allMats[i].uniforms.uScale.value = viewH * .55 / tanV * .045;
+    allMats[i].uniforms.uPR.value = PR;
+  }
 }
-window.addEventListener("resize", layout);
-window.addEventListener("birthday:languagechange",function(){requestAnimationFrame(layout);});
-window.addEventListener("orientationchange", function(){ setTimeout(layout, 300); });
-layout(); setTimeout(layout, 50);
 
 /* --- animation --- */
-var clock = new THREE.Clock(), time = 0, spinOff = false;
-function approach(v, target, rate, dt){ return v + (target - v)*Math.min(1, rate*dt); }
-var heldFrames = 0;
-function frame(){
-  if (window.__introHold && heldFrames > 2){ clock.getDelta(); requestAnimationFrame(frame); return; }
-  heldFrames++;
-  var dt = Math.min(clock.getDelta(), .05); time += dt;
+var time = 0, spinOff = false;
+function frame(elapsed){
+  var still=motion.matches, dt = Math.min(elapsed, .05);
+  if(still){
+    dt=0; yawV=0; emberT=smokeOn=0;
+    for(var key in fx)fxLevel[key]=fx[key]?1:0;
+    flameLevel=lit?1:0;
+    for(var j=0;j<BN;j++)bstate[j].life=Infinity;
+  }
+  time += dt;
   for (var i=0;i<allMats.length;i++) allMats[i].uniforms.uTime.value = time;
   for (i=0;i<ribbonMats.length;i++) ribbonMats[i].uniforms.uTime.value = time;
   orbs.rotation.y = time*.02;
   for (var k in fx) fxLevel[k] = approach(fxLevel[k], fx[k]?1:0, 3, dt);
 
   // orbit
-  if (!drag){ idle += dt; yawV *= .94; yaw += yawV + (spinOff ? 0 : dt*.12); pitch = approach(pitch, 0, idle > 2 ? .6 : 0, dt); }
+  if (!drag){
+    // yawV 以弧度/秒计，按实际帧间隔积分，松手滑行距离不随刷新率变化。
+    var decay=Math.exp(-4*elapsed);
+    // 松手后先消化拖动速度，再逐渐恢复自动旋转。
+    var drift=Math.max(0,Math.min(1,(idle-.2)/.6));
+    yaw+=yawV*(1-decay)/4+(spinOff ? 0 : dt*.12*drift*drift*(3-2*drift));
+    yawV*=decay;
+    idle+=dt;
+    pitch=approach(pitch, 0, idle>2 ? .6 : 0, dt);
+  }
   world.rotation.y = yaw; world.rotation.x = pitch*.6;
   stars.rotation.y = time*.006;
 
   // flame
   flameLevel = approach(flameLevel, lit?1:0, lit?3:9, dt);
-  var fl = 1 + Math.sin(time*13)*.05 + Math.sin(time*23.7)*.04 + (Math.random()-.5)*.06;
+  var fl = still ? 1 : 1 + Math.sin(time*13)*.05 + Math.sin(time*23.7)*.04 + (Math.random()-.5)*.06;
   var sway = Math.sin(time*2.3)*.5 + Math.sin(time*5.7)*.3 + Math.sin(time*11.1)*.2;
   flameSprites.forEach(function(sp, si){ var b = sp.userData.base, isBody = si >= 2;
     var sy = isBody ? fl : (.94 + .06*fl), sx = isBody ? (1 - (fl-1)*.5) : sy;
@@ -1733,6 +2054,7 @@ function frame(){
   meteors.material.uniforms.uOpacity.value = fxLevel.meteor; meteors.visible = fxLevel.meteor > .01;
   if (meteors.visible){ var ma = meteors.userData.a;
     for (var m=0;m<MN;m++){ var st = meteorState[m]; st.life += dt;
+      if(still && !st.max){spawnMeteor(st);st.life=st.max*.5;}
       if (st.life > (st.max||0)){ if (st.max) { st.max = 0; st.life = -rnd(.2,2.2); } else if (st.life >= 0) spawnMeteor(st); }
       var on = st.max && st.life >= 0, f = on ? Math.sin(Math.min(1, st.life/st.max)*Math.PI) : 0;
       for (k=0;k<ML;k++){ var ii = m*ML+k;
@@ -1750,48 +2072,103 @@ function frame(){
   bokeh.visible = anyB; if (anyB) dirty(bokeh);
 
   if (composer) composer.render(dt); else renderer.render(scene, camera);
-  // performance guard: drop bloom, then shadows, if the device is struggling
-  perfT += dt; perfN++;
-  if (perfT > 2.5){ var fps = perfN/perfT; perfT = 0; perfN = 0;
-    if (fps < 32 && perfStrikes < 3 && !/[?&]noguard/.test(location.search)){ perfStrikes++; if (composer){ composer = null; bloomPass = null; } else if (renderer.shadowMap.enabled){ renderer.shadowMap.autoUpdate = false; } } }
-  requestAnimationFrame(frame);
+  // 按实际可见时长统计，避免把物理模拟的 50 ms 步长上限误当作帧间隔。
+  if(still || !elapsed){ perfT=perfN=0; return; }
+  perfT+=elapsed; perfN++;
+  if(perfT>=2.5 && perfN>=5){
+    var slow=perfN/perfT<32;
+    perfT=perfN=0;
+    if(slow && !/[?&]noguard/.test(location.search)){
+      if(composer)dropBloom();
+      else if(resolution>.65){
+        resolution=Math.max(.65,resolution*.8);
+        redraw.layout();
+      }
+    }
+  }
 }
-requestAnimationFrame(frame);
-window.__bday = {blow:blow, relight:relight, fx:fx, bloom:function(){ return !!composer; }, setZoom:function(z){ zoom = z; layout(); }, stopSpin:function(){ yaw = 0; yawV = 0; spinOff = true; }};
+var redraw=stageFrames(frame,layout);
+window.__bday = {blow:blow, relight:relight, fx:fx, bloom:function(){ return !!composer; }, setZoom:function(z){ zoom = z; redraw.layout(); }, stopSpin:function(){ yaw = 0; yawV = 0; spinOff = true; redraw(); }};
 }
 
 /* =================================================================== */
 function start2D(){
   $("stage").style.display = "none"; $("bar").style.display = "none"; $("nogl").style.display = "block";
-  var cv = $("fallback2d"); cv.style.display = "block"; var c = cv.getContext("2d"), W, H, DPR = Math.min(window.devicePixelRatio||1, 2);
+  var cv = $("fallback2d"); cv.style.display = "block"; var c = cv.getContext("2d"), W, H, DPR;
   var st = []; for (var i=0;i<160;i++) st.push([Math.random(), Math.random(), Math.random()*2+.4, Math.random()*6]);
-  var parts = [];
-  function size(){ W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; c.setTransform(DPR,0,0,DPR,0,0); }
-  size(); window.addEventListener("resize", size);
-  function geo(){ var cx = W/2, cy = H*.66, w = Math.min(W*.5, 220), h = w*.6; return {cx:cx, cy:cy, w:w, h:h}; }
-  cv.addEventListener("click", function(){ if (lit){ lit = false; showWish(); var g = geo();
-      for (var i=0;i<120;i++) parts.push({x:g.cx, y:g.cy-g.h/2-50, vx:rnd(-3,3), vy:rnd(-5,-1), r:rnd(3,9), c:["#ffa040","#ffd54a","#6fa0ff","#ffffff"][i%4], l:1}); }
-    else { lit = true; hideWish(); } });
-  $("hint").addEventListener("click", function(e){ e.stopPropagation(); cv.click(); });
-  function loop(t){
+  var parts = [], g, t=0, burstAge=0, flameLevel=1;
+  function fitCake(){
+    var ratio=Math.min(window.devicePixelRatio||1,2);
+    if(W!==cv.clientWidth || H!==cv.clientHeight || DPR!==ratio){
+      W=cv.clientWidth; H=cv.clientHeight; DPR=ratio;
+      cv.width=W*DPR; cv.height=H*DPR;
+      c.setTransform(DPR,0,0,DPR,0,0);
+    }
+    var box=cakeBounds(W,H), w=Math.min(W*.5,220);
+    // 保留蜡烛和手写祝福的边距，画布上的星光仍填满视口。
+    var scale=Math.min(1,box.w/Math.max(284,w*1.4),box.h/(w*.74+144));
+    g={cx:box.cx,cy:box.cy+8*scale,w:w,h:w*.6,scale:scale};
+  }
+  function toggleCandle(){
+    redraw();
+    lit=!lit;
+    if(lit){ hideWish(); return; }
+    showWish();
+    if(motion.matches)return;
+    parts.length=0; burstAge=0;
+    for(var i=0;i<120;i++)parts.push({vx:rnd(-180,180),vy:rnd(-300,-60),r:rnd(3,9),c:["#ffa040","#ffd54a","#6fa0ff","#ffffff"][i%4]});
+  }
+  bindCakeGestures(cv,function(x,y){
+    if(!g)return;
+    var rect=cv.getBoundingClientRect();
+    var dx=((x-rect.left)*W/rect.width-g.cx)/g.scale, dy=((y-rect.top)*H/rect.height-g.cy)/g.scale;
+    var cake=Math.abs(dx)<=g.w/2 && Math.abs(dy)<=g.h/2;
+    var top=Math.hypot(dx/(g.w*.5),(dy+g.h/2)/(g.w*.1))<=1;
+    var plate=Math.hypot(dx/(g.w*.68),(dy-g.h/2)/(g.w*.14))<=1;
+    var candle=Math.abs(dx)<=16 && dy>=-g.h/2-80 && dy<=-g.h/2;
+    if(cake || top || plate || candle)toggleCandle();
+  });
+  $("hint").addEventListener("click",toggleCandle);
+  function loop(elapsed){
+    if(motion.matches){flameLevel=lit?1:0;parts.length=0;}
+    else {
+      t+=elapsed*1000;
+      flameLevel=approach(flameLevel,lit?1:0,lit?8:16,elapsed);
+    }
     c.fillStyle = "#000"; c.fillRect(0,0,W,H);
     st.forEach(function(s){ c.globalAlpha = .4+.6*Math.abs(Math.sin(t/900+s[3])); c.fillStyle = "#fff"; c.fillRect(s[0]*W, s[1]*H, s[2], s[2]); });
-    c.globalAlpha = 1; var g = geo();
+    c.globalAlpha = 1;
+    c.save(); c.translate(g.cx,g.cy); c.scale(g.scale,g.scale); c.translate(-g.cx,-g.cy);
     c.fillStyle = "#cfd0f5"; c.beginPath(); c.ellipse(g.cx, g.cy+g.h/2, g.w*.68, g.w*.14, 0, 0, 6.283); c.fill();
     c.fillStyle = "#16215f"; c.fillRect(g.cx-g.w/2, g.cy-g.h/2, g.w, g.h);
     c.beginPath(); c.ellipse(g.cx, g.cy+g.h/2, g.w/2, g.w*.1, 0, 0, Math.PI); c.fill();
     c.fillStyle = "#f6f3ff"; c.beginPath(); c.ellipse(g.cx, g.cy-g.h/2, g.w/2, g.w*.1, 0, 0, 6.283); c.fill();
     c.fillStyle = "#ffd34a"; for (var i=0;i<9;i++){ c.beginPath(); c.arc(g.cx-g.w/2+20+((i*53)%(g.w-40)), g.cy-g.h/2+25+((i*37)%(g.h-40)), 3.5, 0, 6.283); c.fill(); }
     c.fillStyle = "#fbf8ff"; c.fillRect(g.cx-5, g.cy-g.h/2-48, 10, 46);
-    if (lit){ var fl = 1+Math.sin(t/60)*.08; var rg = c.createRadialGradient(g.cx, g.cy-g.h/2-62, 0, g.cx, g.cy-g.h/2-62, 60);
+    if (flameLevel>.01){
+      c.globalAlpha=flameLevel;
+      var fl=(1+Math.sin(t/60)*.08)*flameLevel;
+      var rg=c.createRadialGradient(g.cx, g.cy-g.h/2-62, 0, g.cx, g.cy-g.h/2-62, 60);
       rg.addColorStop(0,"rgba(255,200,110,.8)"); rg.addColorStop(1,"rgba(255,150,60,0)"); c.fillStyle = rg; c.fillRect(g.cx-60, g.cy-g.h/2-122, 120, 120);
-      c.fillStyle = "#fff3c4"; c.beginPath(); c.ellipse(g.cx, g.cy-g.h/2-60, 6, 13*fl, 0, 0, 6.283); c.fill(); }
-    parts = parts.filter(function(p){ p.vy += .12; p.x += p.vx; p.y += p.vy; p.l -= .008; c.globalAlpha = Math.max(0,p.l); c.fillStyle = p.c; c.beginPath(); c.arc(p.x,p.y,p.r,0,6.283); c.fill(); return p.l > 0; });
+      c.fillStyle = "#fff3c4"; c.beginPath(); c.ellipse(g.cx, g.cy-g.h/2-48-12*fl, 6*Math.sqrt(flameLevel), 13*fl, 0, 0, 6.283); c.fill();
+      c.globalAlpha=1;
+    }
+    // 用累计秒数求抛物线。以原先 60 Hz 的轨迹为基准，换刷新率或转屏时仍跟随蜡烛。
+    burstAge+=elapsed;
+    if(burstAge>=1/.48)parts.length=0;
+    if(parts.length){
+      c.globalAlpha=1-.48*burstAge;
+      var originY=g.cy-g.h/2-50+216*burstAge*burstAge;
+      for(var j=0;j<parts.length;j++){
+        var p=parts[j];
+        c.fillStyle=p.c; c.beginPath(); c.arc(g.cx+p.vx*burstAge,originY+p.vy*burstAge,p.r,0,6.283); c.fill();
+      }
+    }
     c.globalAlpha = 1; c.fillStyle = "#fff"; c.direction = document.documentElement.dir === "rtl" ? "rtl" : "ltr"; c.font = "italic 30px 'Snell Roundhand','Segoe Script','Brush Script MT',cursive"; c.textAlign = "center";
     c.fillText("Happy Birthday", g.cx, g.cy+g.h/2+g.w*.14+40);
-    requestAnimationFrame(loop);
+    c.restore();
   }
-  requestAnimationFrame(loop);
+  var redraw=stageFrames(loop,fitCake);
 }
 })();
 

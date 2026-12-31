@@ -2,175 +2,25 @@
 /**
  * R67 全站常驻顶部任务栏回归测试（零 npm 依赖 · 直接驱动本机 Chromium/Chrome CDP）
  *
- * 覆盖三类场景：
+ * 覆盖场景：
  *   A. 正常路径：所有主要路由在 1440/768/390 视口下 #lp-nav 可见、52px 高、顶部 0、
  *      结构/文本/控件几何与主页基线一致、无横向溢出、无第二套可见顶栏。
  *   B. 交互与切换：点击导航、hash 跳转、浏览器前进/后退期间逐帧采样，任务栏不消失、
  *      不重复渲染、不闪烁、不跳动；主题/外观/语言/配色/进入/关于交互可用。
  *   C. 边界/直达/兼容：直接访问子页首帧即显示；移动端抽屉与语言浮动按钮；深色主题。
+ *   E. R73 图库、解码、插件和外观演示，版本与下载、移动菜单、语言切换和键盘访问。
  *
  * 用法：
- *   node tests/persistent_nav_check.mjs [--target site|single]
+ *   node tests/persistent_nav_check.mjs [--target site|single] [--tour-only]
  *   CHROME=/path/to/chrome node tests/persistent_nav_check.mjs
  */
 
-import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, "..");
-const argv = process.argv.slice(2);
-const target = argv.includes("--target") ? argv[argv.indexOf("--target") + 1] : "site";
-
-function findChrome() {
-  const cands = [];
-  if (process.env.CHROME) cands.push(process.env.CHROME);
-  const pw = join(homedir(), "AppData", "Local", "ms-playwright");
-  if (existsSync(pw)) {
-    for (const d of readdirSync(pw).filter((x) => x.startsWith("chromium-")).sort().reverse()) {
-      cands.push(join(pw, d, "chrome-win64", "chrome.exe"));
-      cands.push(join(pw, d, "chrome-win", "chrome.exe"));
-      cands.push(join(pw, d, "chrome-linux", "chrome"));
-      cands.push(join(pw, d, "chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"));
-    }
-  }
-  cands.push(
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "/opt/google/chrome/chrome",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  );
-  return cands.find((p) => existsSync(p)) || "";
-}
-
-const CHROME = findChrome();
-const PAGE_PATH = target === "single"
-  ? resolve(ROOT, "Meow Star Map 官网.html")
-  : resolve(ROOT, "site", "index.html");
-const BASE_URL = pathToFileURL(PAGE_PATH).href;
-
-if (!CHROME) {
-  console.error("FAIL 找不到 Chromium/Chrome（用 CHROME= 指定路径）");
-  process.exit(1);
-}
-if (!existsSync(PAGE_PATH)) {
-  console.error("FAIL 找不到页面：" + PAGE_PATH);
-  process.exit(1);
-}
-
-/* ── 最小 CDP 客户端 ── */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const PORT = 9600 + Math.floor(Math.random() * 300);
-const profile = join(tmpdir(), `msm-nav-test-${process.pid}`);
-let chrome, ws, seq = 0;
-const pending = new Map();
-
-function send(method, params = {}) {
-  return new Promise((res, rej) => {
-    const i = ++seq;
-    pending.set(i, { res, rej });
-    ws.send(JSON.stringify({ id: i, method, params }));
-  });
-}
-
-async function evaluate(expression) {
-  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-  if (r.result?.exceptionDetails) {
-    throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text || "evaluate failed");
-  }
-  return r.result?.result?.value;
-}
-
-async function launch() {
-  chrome = spawn(
-    CHROME,
-    [
-      "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-      "--disable-extensions", "--allow-file-access-from-files",
-      "--window-size=1440,900", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
-      "about:blank",
-    ],
-    { stdio: ["ignore", "pipe", "pipe"] },
-  );
-  chrome.stderr.on("data", () => {});
-  for (let i = 0; i < 100; i++) {
-    try { await fetch(`http://127.0.0.1:${PORT}/json/version`); break; } catch { await sleep(120); }
-  }
-  const tgt = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json();
-  ws = new WebSocket(tgt.webSocketDebuggerUrl);
-  await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-  ws.addEventListener("message", (ev) => {
-    const m = JSON.parse(ev.data);
-    if (m.id && pending.has(m.id)) {
-      const { res, rej } = pending.get(m.id);
-      pending.delete(m.id);
-      if (m.error) rej(new Error(m.error.message)); else res(m);
-    }
-  });
-  await send("Page.enable");
-  await send("Runtime.enable");
-  await send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `
-window.__pageErrors = [];
-window.addEventListener('error', function(e){ window.__pageErrors.push(String(e.message || e.error || 'error')); });
-window.addEventListener('unhandledrejection', function(e){ window.__pageErrors.push('rejection:' + String(e.reason)); });
-`,
-  });
-}
-
-async function viewport(width, height = 900) {
-  await send("Emulation.setDeviceMetricsOverride", {
-    width, height, deviceScaleFactor: 1, mobile: width < 700,
-  });
-}
+import { argv, target, BASE_URL, CHROME, sleep, launch, closeBrowser, send, evaluate, viewport, goto, waitRoute } from "./browser_session.mjs";
 
 const results = [];
 function record(name, ok, detail) {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok || !detail ? "" : "  → " + detail}`);
-}
-
-const EXPECTED_VIEW = (hash) => {
-  if (hash === "#/identity") return "identity";
-  if (hash === "#/dev" || hash.startsWith("#/dev/")) return "dev";
-  return "landing";
-};
-
-async function waitRoute(hash, timeout = 9000) {
-  const t0 = Date.now();
-  const view = EXPECTED_VIEW(hash);
-  while (Date.now() - t0 < timeout) {
-    const st = await evaluate(`(() => {
-      const app = document.getElementById('app');
-      return {
-        ready: document.readyState,
-        h: location.hash || '#/',
-        view: document.body ? document.body.dataset.view : '',
-        appReady: !!app && !app.querySelector('.skel') && !/加载中/.test(app.textContent || '') && app.children.length > 0
-      };
-    })()`);
-    if (st.ready === "complete" && st.h === hash && st.view === view && st.appReady) {
-      await sleep(180);
-      return;
-    }
-    await sleep(80);
-  }
-  const diag = await evaluate(`JSON.stringify({h:location.hash,view:document.body&&document.body.dataset.view,text:(document.getElementById('app')||{}).textContent&&document.getElementById('app').textContent.slice(0,120)})`);
-  throw new Error(`waitRoute 超时 ${hash} ${diag}`);
-}
-
-async function goto(hash) {
-  await send("Page.navigate", { url: BASE_URL + hash });
-  await waitRoute(hash);
 }
 
 const CAPTURE_JS = `(() => {
@@ -423,8 +273,8 @@ async function testFaqRoute() {
       errors: (window.__pageErrors || []).slice()
     });
   })()`));
-  record("C2/#/faq 渲染 41 条问答、8 组目录与依据链接且页脚可达",
-    info.view === "landing" && info.items === 41 && info.toc === 8 && info.src >= 41 && info.foot && /常见问题/.test(info.title) && info.errors.length === 0,
+  record("C2/#/faq 渲染 42 条问答、8 组目录与依据链接且页脚可达",
+    info.view === "landing" && info.items === 42 && info.toc === 8 && info.src >= 42 && info.foot && /常见问题/.test(info.title) && info.errors.length === 0,
     JSON.stringify(info));
   await sleep(350);
   const anchorState = JSON.parse(await evaluate(`JSON.stringify({ hash: location.hash, item: !!document.getElementById('faq-g-basics'), script: !!document.querySelector('script#faq-data'), errors: (window.__pageErrors || []).slice() })`));
@@ -439,8 +289,30 @@ async function testFaqRoute() {
     return JSON.stringify({ overflow, items: document.querySelectorAll('.pg-faq-item').length, errors: (window.__pageErrors || []).slice() });
   })()`));
   record("C2/390px #/faq 无横向溢出且问答完整",
-    mobile.overflow <= 1 && mobile.items === 41 && mobile.errors.length === 0,
+    mobile.overflow <= 1 && mobile.items === 42 && mobile.errors.length === 0,
     JSON.stringify(mobile));
+  const openState = await evaluate(`(() => {
+    const items = [...document.querySelectorAll('details.pg-faq-item')];
+    if (items.length !== 42 || items.filter(item => item.open).length !== 1) return false;
+    return items.every(item => {
+      const summary = item.querySelector('summary');
+      if (!item.open) summary.click();
+      const result = item.open && item.querySelector('.pg-faq-src a').getBoundingClientRect().width > 0 &&
+        item.scrollWidth <= item.clientWidth + 1;
+      summary.click();
+      return result && !item.open;
+    });
+  })()`);
+  record("C2/42 条问答均可展开和收起，展开后依据链接可见", openState === true, String(openState));
+  await goto("#/faq@faq-q-share-qr-history");
+  await sleep(360);
+  const direct = await evaluate(`(() => {
+    const item = document.querySelector("#faq-q-share-qr-history");
+    const y = item.getBoundingClientRect().top;
+    return { open: item.open, y, related: item.closest(".pg-faq-group").querySelector("header a").hash };
+  })()`);
+  record("C2/问答直达时显示答案并可返回参数演示", direct.open && direct.y >= 50 && direct.y <= 70 &&
+    direct.related === "#/features@decoder", JSON.stringify(direct));
 }
 
 /* ── D. 交互与移动端兼容 ── */
@@ -574,22 +446,378 @@ async function testMobile() {
     JSON.stringify(homeMobile));
 }
 
+/* R73. 单文件 / 部署版共用同一组产品演示，测试不加载远端页面。 */
+async function testProductTour() {
+  const run = (fn, ...args) => evaluate(`(${fn})(...${JSON.stringify(args)})`);
+  const press = async (key) => {
+    const keyCode = { Tab: 9, Enter: 13, Escape: 27, End: 35, ArrowRight: 39, ArrowDown: 40 }[key];
+    for (const type of ["keyDown", "keyUp"]) {
+      await send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: keyCode });
+    }
+    await sleep(80);
+  };
+  const check = async (name, fn, ...args) => {
+    const result = await run(fn, ...args);
+    record("E/" + name, result === true, JSON.stringify(result));
+  };
+  const url = "https://atomgit.com/gcw_UrA9sdDn/MeowStarMap/releases";
+  const mirrors = ["pan.xunlei.com", "pan.baidu.com", "yun.139.com"];
+  await viewport(1440);
+  // 从新文档测试首次 Tab，避免沿用前一组单页跳转留下的键盘焦点。
+  await send("Page.navigate", { url: "about:blank" });
+  await goto("#/");
+  await check("直接打开本地文件时不加载站外统计脚本", () =>
+    ![...document.scripts].some(s => s.src && new URL(s.src).hostname === "hm.baidu.com"));
+  if (target === "site") {
+    await check("中文首页按需加载字体，不请求文档字库", async () => {
+      await document.fonts.ready;
+      // file:// 下 Resource Timing 不一定包含本地资源。用字形范围将 CSS 文件名对应到实际字库。
+      const faces = [...document.fonts].filter(font => font.family === "Noto Sans SC");
+      const rules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+        .filter(rule => rule instanceof CSSFontFaceRule);
+      function fontStatus(name) {
+        const rule = rules.find(r => r.style.getPropertyValue("src").includes(name + ".woff2"));
+        const range = rule?.style.getPropertyValue("unicode-range");
+        return faces.find(font => font.unicodeRange === range)?.status;
+      }
+      const home = fontStatus("noto-sans-sc"), docs = fontStatus("noto-sans-sc-docs");
+      return (home === "loaded" && docs === "unloaded") || {home,docs};
+    });
+  }
+  await press("Tab");
+  await check("首个 Tab 显示跳过导航的入口", () => {
+    const link = document.activeElement;
+    const rect = link.getBoundingClientRect();
+    return link.id === "skip-nav" && rect.top >= 0 && rect.bottom <= innerHeight;
+  });
+  if (await evaluate('document.activeElement.id === "skip-nav"')) await press("Enter");
+  await check("跳过导航后焦点进入正文，路由不变", () =>
+    document.activeElement.matches("#app main") && location.hash === "#/");
+  await press("Tab");
+  await check("正文第一个操作可用键盘访问", () => document.activeElement.matches(".tour-primary"));
+  await check("首选 AtomGit、三条备用网盘与提取码", (url, mirrors) => {
+    const primary = document.querySelector(".tour-primary");
+    const links = [...document.querySelectorAll("#lp-dl-menu [role=menuitem]")];
+    const backup = links.slice(1);
+    return (primary.href === url && links[0].href === url && backup.length === 3 &&
+      backup.every((a, i) => a.hostname === mirrors[i]) &&
+      ["4jae", "y7t9"].every((code, i) => backup[i].href.includes(code) && backup[i].textContent.includes(code)))
+      || links.map(a => a.href);
+  }, url, mirrors);
+  await check("十九张导览资源与十八张小图可解码，演示无外部图片请求", async () => {
+    const srcs = Object.values(JSON.parse(document.getElementById("tour-assets").textContent));
+    const sizes = await Promise.all(srcs.map(async src => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }));
+    return (srcs.length === 37 && srcs.every(src => /^(data:image\/webp;base64,|assets\/tour\/)/.test(src)) &&
+      sizes.every(([w, h]) => w > 0 && h > 0)) || sizes;
+  });
+  await run(() => document.querySelector(".tour-shot").click());
+  await check("查看 3.0 客户端截图", () => !!document.querySelector(".tour-dialog[open] img") &&
+    document.activeElement.matches(".tour-dialog button"));
+  await press("Escape");
+  // 原生 dialog 的 close 事件在后续帧触发，等待 DOM 清理完成后再移动焦点。
+  for (let i = 0; i < 30 && await evaluate('!!document.querySelector(".tour-dialog")'); i++) await sleep(40);
+  await check("Esc 关闭大图并归还焦点", () => !document.querySelector(".tour-dialog") &&
+    document.activeElement.matches(".tour-shot"));
+  await run(() => document.querySelector(".tour-jump").focus());
+  await press("Tab");
+  await check("Tab 从首屏移到图库后焦点立即可见", () => {
+    const link = document.activeElement, {top,bottom} = link.getBoundingClientRect();
+    return (link.matches("#gallery .tour-link:focus-visible") && top >= 52 && bottom <= innerHeight) ||
+      {link:link.className, top, bottom};
+  });
+  await run(() => document.querySelector(".tour-jump").click());
+  await waitRoute("#/@gallery");
+  await sleep(420); // 等待路由缩放动画结束再量取位置
+  await check("首页锚点定位到图库，四种视图保持相同样图", () => {
+    const gallery = document.querySelector("#gallery");
+    const y = gallery.getBoundingClientRect().top;
+    const modes = ["list", "timeline", "grid", "waterfall"];
+    return (y >= 50 && y < 65 && modes.every(view => {
+      gallery.querySelector('[data-tour=view][data-value="' + view + '"]').click();
+      return gallery.querySelectorAll(".mode-" + view + " .tour-tile").length === 4 &&
+        gallery.querySelector("[aria-pressed=true][data-tour=view]").dataset.value === view;
+    })) || { y, mode: gallery.querySelector(".tour-grid").className };
+  });
+  await press("ArrowRight");
+  await check("方向键切换并保留焦点", () => document.activeElement.dataset.value === "grid" &&
+    !!document.querySelector(".mode-grid"));
+  await check("收藏、筛选、清空与取消筛选", () => {
+    const grid = document.querySelector("#gallery");
+    const click = selector => grid.querySelector(selector).click();
+    const tiles = () => grid.querySelectorAll(".tour-tile").length;
+    click("[data-tour=only]");
+    const before = tiles();
+    click("[data-tour=fav]");
+    click("[data-tour=fav]");
+    const empty = !!grid.querySelector(".tour-empty");
+    click("[data-tour=only]");
+    click("[data-tour=fav]");
+    click("[data-tour=only]");
+    const after = tiles();
+    click("[data-tour=only]");
+    return (empty && before === 2 && after === 1 && tiles() === 4) || { before, empty, after };
+  });
+  await check("原图显示六项参数，截图给出原因，切回可恢复", () => {
+    const panel = document.querySelector("#decoder");
+    const screen = () => panel.querySelector("[data-value=screen]").click();
+    const hasParams = () => panel.querySelectorAll("dd").length === 6 &&
+      ["16:20", "50 mm", "f/2.8", "2.5×", "35%"].every(v => panel.innerText.includes(v));
+    if (!hasParams()) return panel.innerText;
+    screen();
+    if (panel.querySelector("dd") || !panel.querySelector(".tour-missing")) return panel.innerText;
+    panel.querySelector("[data-value=original]").click();
+    return hasParams();
+  });
+  await check("切换数据去向，诊断信息包含关闭变量", () => {
+    const panel = document.querySelector("[data-widget=network]");
+    const views = ["online", "local", "reports"].map(k => {
+      panel.querySelector('[data-value="' + k + '"]').click();
+      return panel.querySelector(".tour-flow").textContent;
+    });
+    return (new Set(views).size === 3 && views[2].includes("MSM_TELEMETRY_DISABLED=1")) || views;
+  });
+
+  await goto("#/features@plugins");
+  await sleep(420);
+  await check("功能总览直达插件章节", () => {
+    const top = document.querySelector("#plugins").getBoundingClientRect().top;
+    return (top >= 50 && top < 65 && document.querySelectorAll(".tour-index nav a").length === 8) || top;
+  });
+  await check("遍历 13 个市场条目，区分内置解码器和可选插件", () => {
+    const plugins = JSON.parse(document.querySelector("#faq-data").textContent).site.marketPlugins;
+    const panel = document.querySelector("[data-widget=plugins]");
+    const errors = [];
+    for (const p of plugins) {
+      panel.querySelector('[data-tour=group][data-value="' + p.group + '"]').click();
+      panel.querySelector('[data-tour=plugin][data-value="' + p.id + '"]').click();
+      const out = panel.querySelector(".tour-plugin-copy");
+      if (out.querySelector(".tour-id").textContent !== p.id ||
+        !out.querySelector(".st-" + (p.bundled ? "stable" : "plugin")) ||
+        !out.innerText.includes("v" + (p.bundled || p.version)) ||
+        !panel.querySelector(".tour-output > *")) errors.push(p.id);
+    }
+    return (plugins.length === 13 && !errors.length) || errors;
+  });
+  await check("足迹地图、选取保留照片、拼图与九宫格", () => {
+    const q = s => document.querySelector(".tour-market " + s);
+    const pick = v => q('[data-value="' + v + '"]').click();
+    pick("record");
+    const place = q(".tour-map b").textContent;
+    pick("dusk");
+    if (place === q(".tour-map b").textContent) return "map";
+    pick("organize");
+    pick("right");
+    if (!q("[data-value=right][aria-pressed=true]")) return "keep";
+    pick("create");
+    pick("nine");
+    if (document.querySelectorAll(".print-nine img").length !== 9) return "nine";
+    pick("pair");
+    return document.querySelectorAll(".print-pair img").length === 2;
+  });
+  await check("插件权限分组覆盖 13 项，限额链接指向宿主能力文档", () => {
+    const widget = document.querySelector("[data-widget=permissions]");
+    const section = widget.closest("details");
+    section.querySelector("summary").click();
+    const scopes = ["media", "files", "network", "handlers", "identity"].flatMap(group => {
+      widget.querySelector('[data-value="' + group + '"]').click();
+      return [...widget.querySelectorAll(".tour-api code")].map(c => c.textContent);
+    });
+    const link = widget.querySelector("a.tour-link").hash;
+    section.querySelector("summary").click();
+    return (new Set(scopes).size === 13 && scopes.includes("identity") && scopes.includes("library.delete") &&
+      scopes.includes("net.p2p") && link === "#/dev/d-host/doc012") || { scopes, link };
+  });
+  await check("画廊多选计数，退出多选后清空", () => {
+    const g = document.querySelector("#gallery");
+    const multi = () => g.querySelector("[data-tour=multi]").click();
+    multi();
+    for (const name of ["dusk", "bloom"]) g.querySelector('[data-tour=picked][data-value="' + name + '"]').click();
+    const count = g.querySelectorAll(".picked").length;
+    const status = g.querySelector("[role=status]").innerText;
+    multi();
+    return (count === 2 && status.includes("2") && !g.querySelector(".picked")) || { count, status };
+  });
+  await check("扫描、迁移、删除与移除来源分别显示独立流程", () => {
+    for (const [k, values] of Object.entries({folder:["detect","custom","legacy"], file:["classify","rename","trash","hide"]})) {
+      const panel = document.querySelector('[data-widget="' + k + '"]');
+      const steps = values.map(v => {
+        panel.querySelector('[data-value="' + v + '"]').click();
+        return panel.querySelector(".tour-flow").innerText;
+      });
+      if (new Set(steps).size !== values.length) return steps;
+    }
+    return true;
+  });
+  await check("玻璃演示独立于站点主题，版本清单与上限一一对应", () => {
+    const theme = document.documentElement.dataset.theme;
+    const look = document.querySelector("#look");
+    look.querySelector("[data-value=night]").click();
+    look.querySelector("[data-value=soft]").click();
+    const limits = [...document.querySelectorAll(".tour-limits>div")].map(row => row.textContent);
+    return (theme === document.documentElement.dataset.theme && !!look.querySelector(".tone-night.glass-soft") &&
+      document.querySelectorAll(".tour-versions li").length === 6 && !!document.querySelector(".tour-versions .st-dev") &&
+      !!document.querySelector(".tour-versions .st-planned") && /3\.0\.0.*20 MB.*100 MB/.test(limits[0]) &&
+      /3\.0\.1.*200 MB.*200 MB/.test(limits[1])) || limits;
+  });
+  await run(() => {
+    document.querySelector("#gallery [data-tour=multi]").click();
+    location.hash = "#/@gallery";
+  });
+  await waitRoute("#/@gallery");
+  await check("从多选模式返回首页仍可直接收藏", () => !!document.querySelector("#gallery [data-tour=fav]") &&
+    !document.querySelector("#gallery [data-tour=picked]"));
+  await check("「关于」区保留社交入口与完整的中文按钮名称", () => {
+    const panel = document.querySelector(".tour-about-panel");
+    return panel.querySelectorAll(".about-soc-btn").length === 8 &&
+      panel.querySelector("#about-qq-btn").getAttribute("aria-label") === "QQ 群列表" &&
+      panel.querySelector("#about-wx-btn").getAttribute("aria-label") === "微信（点击查看二维码）";
+  });
+  await goto("#/download");
+  await check("下载页优先 AtomGit 并保留备用网盘", (url, mirrors) => {
+    const main = document.querySelector(".pg-card .tour-link");
+    const backup = [...document.querySelectorAll(".pg-card .lp-dl-item")];
+    return (main?.href === url && backup.length === 3 && backup.every((a, i) => a.hostname === mirrors[i])) ||
+      { main: main?.href, backup: backup.map(a => a.hostname) };
+  }, url, mirrors);
+
+  await goto("#/");
+  await viewport(390, 844);
+  // Chromium 完成 resize 回调后才会将常驻任务栏换成紧凑布局。
+  for (let i = 0; i < 30 && !await evaluate('document.getElementById("lp-nav").hasAttribute("data-compact")'); i++) await sleep(40);
+  await check("手机菜单、日夜和外观按钮的点击区域至少 44px", () =>
+    ["#lp-nav-toggle","#lp-nav .lp-themebtn","#lp-nav .look-btn"].every(selector => {
+      const el = document.querySelector(selector);
+      return el && el.offsetWidth >= 44 && el.offsetHeight >= 44;
+    }));
+  await check("移动菜单可见并完整显示五个导航入口", () => {
+    const menu = document.querySelector("#lp-nav-toggle");
+    menu.click();
+    const items = [...document.querySelectorAll("#lp-nav-pages .lp-nav-link")];
+    const expanded = menu.getAttribute("aria-expanded");
+    return (expanded === "true" && items.length === 5 &&
+      items.every(a => a.clientHeight >= 44 && a.scrollWidth <= a.clientWidth + 1)) ||
+      { expanded, width: innerWidth, rows: items.map(a => [a.clientHeight, a.clientWidth, a.scrollWidth]) };
+  });
+  await press("Escape");
+  await check("关闭移动菜单后可用键盘打开下载选项", () => {
+    const closed = document.querySelector("#lp-nav-toggle").getAttribute("aria-expanded") === "false";
+    document.querySelector("#lp-dl-btn").focus();
+    return closed;
+  });
+  await press("ArrowDown");
+  await check("下载菜单首项可用键盘聚焦", url => document.activeElement.href === url, url);
+  await press("End");
+  await check("End 定位移动云盘", () => document.activeElement.hostname === "yun.139.com");
+  await press("Escape");
+  await check("Esc 收起下载选项并归还焦点", () => document.activeElement.id === "lp-dl-btn" &&
+    document.querySelector("#lp-dl-menu").hidden);
+
+  for (const [width, height] of [[320,568],[390,844],[768,1024],[820,1180],[1024,768],[1280,800],[1440,900]]) {
+    await viewport(width, height);
+    const errors = [];
+    for (const route of ["#/", "#/features"]) {
+      await goto(route);
+      const result = await run(() => {
+        const root = document.documentElement;
+        const cut = [...document.querySelectorAll(".tour-window,.tour-output,.tour-index nav,.tour-choice,.tour-tools,.lp-routes")]
+          .filter(el => el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2)
+          .map(el => el.className);
+        if (root.scrollWidth > root.clientWidth + 1) cut.push("document");
+        return cut;
+      });
+      if (result.length) errors.push({ route, result });
+    }
+    record("E/" + width + "px 首页与功能页可操作区域无溢出", errors.length === 0, JSON.stringify(errors));
+  }
+  await send("Emulation.setEmulatedMedia", {features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  for (const [width, height, lang, anchor] of [[390,844,"zh","versions"],[820,1180,"ar","plugins"]]) {
+    await viewport(width,height);
+    const hash = "#/features@" + anchor;
+    await send("Page.navigate", {url: BASE_URL + "?lang=" + lang + hash});
+    await waitRoute(hash);
+    await check(lang + " 减少动态效果时直达章节不偏移", async id => {
+      await document.fonts.ready;
+      const y = document.getElementById(id).getBoundingClientRect().top;
+      return Math.abs(y - document.getElementById("lp-nav").offsetHeight) <= 2 || {y};
+    }, anchor);
+  }
+  await send("Emulation.setEmulatedMedia", {features:[]});
+  await viewport(320,568);
+  await goto("#/");
+  for (const lang of ["ar", "fr", "zh"]) {
+    await run(lang => window.__i18n.set(lang, false), lang);
+    for (let i = 0; i < 60 && await evaluate("document.documentElement.dataset.lang") !== lang; i++) await sleep(70);
+    await check(lang + " 切换语言后「关于」与社交入口同步更新", () =>
+      document.getElementById("about-qq-btn").getAttribute("aria-label") === window.T("about.qqList", "QQ 群列表") &&
+      document.querySelector(".about-cap").textContent === window.T("about.cap", "社交账号"));
+    await run(() => document.getElementById("lp-dl-btn").click());
+    await sleep(660);
+    await check(lang + " 切换语言后 320px 下载菜单可达且阅读方向正确", (lang, url) => {
+      const m = document.querySelector("#lp-dl-menu"), r = m.getBoundingClientRect();
+      const dir = getComputedStyle(document.querySelector(".tour-home")).direction;
+      return (document.documentElement.dataset.lang === lang && dir === (lang === "ar" ? "rtl" : "ltr") &&
+        !m.hidden && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 51 && r.bottom <= innerHeight + 1 &&
+        m.querySelector("a").href === url) || { dir, hidden:m.hidden, rect:r.toJSON() };
+    }, lang, url);
+    await press("Escape");
+  }
+  await viewport(1280, 800);
+  await run(() => {
+    document.documentElement.dataset.theme = "light";
+    document.documentElement.dataset.look = "color";
+  });
+  for (const [palette, route, selectors] of [
+    ["energy","#/faq",[".pg-faq-toc a", ".pg-faq-item h3", ".pg-faq-item p", ".pg-faq-src a"]],
+    ["deep","#/download",[".pg-card p", ".pg-card .lp-dl-desc", ".pg-card .tour-link"]]
+  ]) {
+    await goto(route);
+    await run(name => document.querySelector('[data-lp-theme="' + name + '"]').click(), palette);
+    await sleep(680);
+    await check(palette + " 配色的文字与深色面板保持足够对比", selectors => {
+      const rgba = s => s.match(/[\d.]+/g).map(Number);
+      const light = rgb => rgb.slice(0,3).reduce((sum,c,i) => {
+        const v = c / 255;
+        return sum + [0.2126,0.7152,0.0722][i] * (v <= 0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4);
+      }, 0);
+      const result = selectors.map(selector => {
+        const el = document.querySelector(selector);
+        const bg = rgba(getComputedStyle(el.closest(".pg-faq-toc a,.pg-faq-item,.pg-card")).backgroundColor);
+        const fg = rgba(getComputedStyle(el).color);
+        // 以蓝色舞台的最亮处作为半透明面板的底色。
+        const alpha = bg[3] ?? 1;
+        const surface = [29,110,182].map((v,i) => v * (1-alpha) + bg[i] * alpha);
+        const ratio = (light(fg) + .05) / (light(surface) + .05);
+        return { selector, ratio: +ratio.toFixed(2), fg, bg };
+      });
+      return result.every(r => r.ratio >= 4.5) || result;
+    }, selectors);
+  }
+  await check("演示流程无运行时错误", () => !window.__pageErrors.length || window.__pageErrors);
+}
+
 /* ── 主流程 ── */
 async function main() {
   console.log(`R67 常驻任务栏回归 · 目标 ${target} · Chrome ${CHROME}`);
-  await launch();
   try {
-    await testRouteConsistency();
-    await testSwitchTrace();
-    await testDirectAccess();
-    await testFaqRoute();
-    await testInteractionsDesktop();
-    await testMobile();
+    await launch();
+    if (!argv.includes("--tour-only")) {
+      await testRouteConsistency();
+      await testSwitchTrace();
+      await testDirectAccess();
+      await testFaqRoute();
+      await testInteractionsDesktop();
+      await testMobile();
+    }
+    await testProductTour();
   } catch (e) {
     record("测试运行未抛异常", false, e && e.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : String(e));
   } finally {
-    try { ws.close(); } catch {}
-    try { chrome.kill("SIGKILL"); } catch {}
+    await closeBrowser();
   }
   const failed = results.filter((r) => !r.ok);
   console.log(`\n合计 ${results.length} 项：PASS ${results.length - failed.length} / FAIL ${failed.length}`);

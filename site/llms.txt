@@ -1,47 +1,108 @@
 # 喵星图（MeowStarMap）
 
-> 面向《无限暖暖》的 Windows 桌面相册与媒体管理工具。喵星图（MeowStarMap）是面向《无限暖暖》的 Windows 桌面相册与媒体管理工具：自动发现游戏相册与截图目录，在本地完成浏览、搜索、分类、游戏档案与回收站管理，并通过插件市场扩展足迹地图、相机工坊、年度报告、离线解码与局域网只读同步等能力。照片与图库数据保存在本机，当前版本 3.0.0。
+> 喵星图是为《无限暖暖》玩家设计的 Windows 本地相册。3.0.0 正式版支持迁移旧图库、扫描照片与录屏、按账号和星级选片，离线查看地点、镜头和动作参数。选装插件可查重、制作拼图、回顾拍摄足迹或跨网分享。
 
 ## 关键事实
-- 名称：喵星图（MeowStarMap），面向《无限暖暖》玩家的 Windows 桌面相册与媒体管理工具，开发者纤璐不会玩摄影。
-- 当前版本：3.0.0 正式版（2026-12-19 发布），支持 Windows 10 (1803+) / Windows 11 x64，仅提供 Windows 桌面端。
-- 下载地址：https://meow.qianqianlulu.cn/MeowStarMap-Installer-3.0.0.exe；GitHub Releases：https://github.com/QianQianLuLu1/MeowStarMap/releases
-- 开源与许可：软件仓库 https://github.com/QianQianLuLu1/MeowStarMap，MIT 许可；2.x 已结束维护并冻结在 legacy/ 目录。
-- 数据边界：照片原文件留在原目录，图库索引、缩略图缓存与数据库保存在本机；没有云端相册；部分参考图片按需联网。
-- 上报范围：客户端每日匿名启动计数（随机设备标识，可在设置中关闭）；安装器上报安装、卸载与安装失败诊断；环境变量 MSM_TELEMETRY_DISABLED=1 可关闭全部上报。
-- 内置解码器：nikki.decoder 1.1.0，可离线解码游戏内「拍照」原图中的相机参数、时间、地点、天气等，并本地解析搭配码与家园码；X6Game\ScreenShot 系统截图不带载荷。
-- 插件生态：插件市场 https://plugin.qianqianlulu.cn/，包含离线解码器、足迹地图、大喵相机工坊、时光绘卷、FlashGaze、NikkiSync、暖立方等插件。
-- 功能状态：图片编辑、视频处理、重复检测、局域网分享、备份与共鸣录（抽卡记录/我的衣橱/个人统计）截至 3.0.0 尚未发布，官网标注为规划中。
-- 界面与平台：客户端当前仅提供中文界面；主题为「日间·暖暖」「夜间·暖暖」；没有官方手机 App 或小程序客户端。
+- 喵星图（Meow Star Map）面向《无限暖暖》玩家，由纤璐不会玩摄影开发。开源作者为 QianQianLuLu1，核心贡献者为 Utaoki-henji。
+- 2026-12-19 发布的 3.0.0 是当前公开正式版，支持 Windows 10（1803 及以上）和 Windows 11 x64。12 月 20 日的 3.0.1 构建暂无公开正式安装包。
+- 在 AtomGit 发布页 https://atomgit.com/gcw_UrA9sdDn/MeowStarMap/releases 选择正式版附件 MeowStarMap-Installer-3.0.0.exe，避开测试版和源码压缩包。官网另有迅雷、百度及移动云盘备用入口。
+- 喵星图以 MIT 许可开源。2.x 已结束维护，旧代码冻结在 legacy/ 目录。
+- 导入目录时原文件留在原处，索引、缩略图和数据库保存在本机。使用分享或同步插件前请核对授权范围。
+- 客户端统计日活，安装器上报安装、卸载及失败诊断。失败信息中的安装路径可能包含 Windows 用户名。启动前设置 MSM_TELEMETRY_DISABLED=1 可关闭上报。
+- 3.0.0 内置离线解码器 1.1.0。照片详情直接显示参数，插件可解析搭配码、家园码与配饰，导入或导出 v1 参数归档。12 月 27 日主分支的解码器 1.2.0 新增二维码、分享历史与 ParamBox 清单转换。
+- 截至 2026-12-30，插件市场列出 13 项，含客户端已内置的离线解码器。大喵相机助手支持局域网同步。NikkiSync 只读参考工程需自行构建，单独列出。
+- 12 月 29 日加入开发分支的影像编辑器 1.4.0 是独立插件，需客户端支持 200 MB 插件包，3.0.0 正式版无法安装。FlashGaze 1.4.0 和大喵相机助手 1.1.3 也有独立包。
+- 共鸣录、独立局域网传输工具和整库备份仍在规划中。市场已有相册查重、跨网分享和视频模板合成。
+- 客户端目前仅提供中文界面，支持日间、夜间与跟随系统，提供三档玻璃材质和四档交互动效。官网提供六种界面语言。
 
 ## 主要页面
-- [官网首页](https://meow.qianqianlulu.cn/): 产品介绍、功能总览、隐私说明与下载入口（单页应用）。
-- [常见问题与长尾问答](https://meow.qianqianlulu.cn/faq.html): 8 组 41 条静态问答，覆盖照片位置、导入、图库整理、相机参数解码、搭配码与家园码、插件、共鸣录状态、数据迁移与设置；每条附依据链接。
+- [官网首页](https://meow.qianqianlulu.cn/)
+- [功能总览](https://meow.qianqianlulu.cn/#/features) 可试用选片、查看参数、整理文件与插件效果示例。
+- [原图、低清副本和普通截图](https://meow.qianqianlulu.cn/#/features@decoder)
+- [分类、导出与回收站](https://meow.qianqianlulu.cn/#/features@manage)
+- [插件来源与权限](https://meow.qianqianlulu.cn/#/features@plugins)
+- [插件版本与接口](https://meow.qianqianlulu.cn/#/dev/d-plugin/doc021)
+- [宿主插槽、权限与限额](https://meow.qianqianlulu.cn/#/dev/d-host/doc012)
+- [版本与开发进展](https://meow.qianqianlulu.cn/#/features@versions)
+- [喵星图与《无限暖暖》常见问题](https://meow.qianqianlulu.cn/faq.html) 共 8 组 42 条问答，每条附依据链接。
 - [站点地图](https://meow.qianqianlulu.cn/sitemap.xml)
-- [robots.txt](https://meow.qianqianlulu.cn/robots.txt): 放行搜索引擎与主流 AI 爬虫。
+- [robots.txt](https://meow.qianqianlulu.cn/robots.txt)
 
-## 功能与边界
-- 已发布（3.0.0）：自动探测《无限暖暖》安装根与引用式目录登记；瀑布流、网格、列表、时间线四种视图；搜索与来源、相册、分类、收藏、账号（UID）、场景、套装、评分筛选；分类树与游戏档案；回收站、操作历史撤销、导出命名模板与批量操作；内置离线解码器 nikki.decoder 1.1.0（相机参数、拍摄地点、搭配码与家园码本地解析，参数归档导出/导入）。
-- 规划中（截至 3.0.0 尚未发布）：图片编辑、视频处理、重复检测（SHA256 与感知哈希）、局域网分享传输、自动与手动备份，以及共鸣录（抽卡记录、我的衣橱、个人统计）；官网专题页标注共鸣录尚未随 3.0 发布。
-- 平台：仅 Windows 10 (1803+) / Windows 11 x64；客户端当前仅提供中文界面与「日间·暖暖」「夜间·暖暖」双主题；没有 macOS 版、手机 App 或官方小程序。
-- 数据与隐私：照片原文件留在原目录，图库索引、缩略图缓存与数据库保存在本机；没有云端相册；客户端仅上报匿名启动事件（可在设置中关闭），安装器上报安装、卸载与安装失败诊断，环境变量 MSM_TELEMETRY_DISABLED=1 可关闭全部上报。
-- 照片载荷边界：游戏内「拍照」写入 GamePlayPhotos 的原图才能解码出相机参数与地点；X6Game\ScreenShot 普通截图与 NikkiPhotos_LowQuality 低清副本不带载荷。
+## 正式版 3.0.0（2026-12-19）
+- 识别国服与国际服相册、截图和录屏，支持自选目录、增量扫描、全量重扫与旧图库迁移
+- 在瀑布流、网格、列表和时间线间切换，按来源、相册、分类、收藏和最低评分筛选，有记录时可按账号和套装筛选
+- 照片支持旋转预览和全屏幻灯片，录屏支持进度拖动、循环播放、横纵适配与全屏
+- 树形分类、游戏档案、星级、标签、备注、模板导出、分区回收站与操作历史
+- 内置离线解码器 1.1.0 显示拍摄参数，向插件提供搭配码、家园码、配饰解析与 v1 参数归档接口
+- 日夜主题、跟随系统、三档玻璃材质、点触光感和四档交互动效
+- 可选装足迹地图、时光绘卷、相册查重、FlashGaze、大喵相机工坊和跨网分享等插件
+- 在照片详情查看位置、场景、游戏时间、相机、动作与 EXIF。普通截图和低清副本本身不含游戏参数。解码器 1.1.0 为 X6Game\ScreenShot 截图匹配同游戏目录的同名高清原图，为低清副本匹配同账号的同名高清原图。
+- 插件安装上限为 ZIP 20 MB，单文件 20 MB，解压总量 100 MB。安装前确认来源、作者签名、权限和联网域名。
+- 画廊多选栏支持全选已加载项、移到回收站或调用插件。详情可导出当前文件。批量复制、移动、导出与修改账号归属由底层接口提供。
+- 重命名和移动可在操作历史中撤销。清空图库回收站只处理「我删除的」，移除导入源隐藏的记录可通过重新添加目录恢复。
+- 安装版先备份旧版 wxnn 图库，再按路径合并媒体并恢复分类层级。换机前需另行备份原文件与用户数据。卸载默认保留用户数据，选择清除时会删除该目录内的插件导入件。
+- 在「设置 → 关于」手动检查更新。默认使用 AtomGit，选装自定义更新源后可指定 HTTPS 清单，停用或卸载该插件后恢复内置源。
 
-## 插件生态
-- [插件市场](https://plugin.qianqianlulu.cn/): 官网口径为 8 款官方插件，另有故障诊断等工具类插件。
-- 离线解码器 nikki.decoder（内置，不可禁用）、足迹地图 nikki.map（奇迹大陆世界 1 与 3.0 西西亚离线底图）、大喵相机工坊 nikki.photostudio（拼图/九宫格/水印/信息卡，视频工坊按需下载 FFmpeg）、时光绘卷 nikki.report（年度/月度拍摄报告）、FlashGaze（本地图片质量评分）、NikkiSync nikkisync.companion（局域网只读同步，默认关闭）、跨网分享 meowstarmap.share、暖立方 nikkicube.album-reader。
+## 插件市场
+- [插件市场](https://plugin.qianqianlulu.cn/) 截至 2026-12-30 列出 13 项。插件版本号独立于客户端。
+- 足迹地图（nikki.map，市场版 1.0.2）
+- 时光绘卷（nikki.report，市场版 1.0.6）
+- 相册查重（meow.album-dedupe，市场版 1.1.1）
+- FlashGaze（flashgaze，市场版 1.3.0）
+- 大喵相机工坊（nikki.photostudio，市场版 1.0.3）
+- 离线解码器（nikki.decoder，市场版 1.0.0，客户端已内置 1.1.0，无需另装）
+- 大喵相机助手（local.damiaocamera，市场版 1.1.1）
+- 跨网分享（meowstarmap.share，市场版 1.0.0）
+- 暖立方（nikkicube.album-reader，市场版 1.0.0）
+- 插件市场（meow-star-map.plugin-market，市场版 3.0.1）
+- 自定义更新源（meow-star-map.custom-update-source，市场版 3.0.0）
+- 故障诊断插件（meow-star-map.host-doctor，市场版 3.0.5）
+- C 盘清理（local.c-drive-cleaner，市场版 1.1.2）
+- 大喵相机助手可连接 NikkiSync 进行局域网同步。共享前请核对账号、目录及未识别 UID 的媒体范围。
+- 足迹地图提供奇迹大陆、西西亚等八份离线底图，按已有点位展示。大喵相机工坊支持拼图、水印、信息卡和视频模板合成。时光绘卷提供年报、月报与《奇迹周刊》封面。
+- FlashGaze 提供本地质量评分。相册查重可查找相似图片和视频，确认后移入图库回收站。跨网分享需先配对，双方能直连时传输照片与录屏。暖立方支持授权浏览器查看相册、解析参数和生成分享图。
+- 插件市场扩展可在客户端搜索和更新插件。故障诊断插件在设置中检查渲染、布局、插件和网络。C 盘清理用于检查系统缓存与大文件，操作范围与图库回收站分开。
+
+## 独立插件包
+- 影像编辑器 1.4.0（meow.editor，需要支持 200 MB 插件包的客户端，3.0.0 正式版无法安装）
+- FlashGaze 1.4.0（flashgaze）
+- 大喵相机助手 1.1.3（local.damiaocamera）
+- 独立包与市场版分别记录，同一插件 ID 不能并排安装。独立包不计入市场条目数。
+- [2026-12-29 开发分支](https://github.com/QianQianLuLu1/MeowStarMap/commit/7dc5b7357fb0e6bc9ce96703cc6e2800b81abee9) 加入影像编辑器，支持自动调色、人像修饰、主体抠图、多轨混剪、片段调速、模板、字幕、特效和工坊暂存。
+- FlashGaze 独立包支持对照相似照片、手选和撤销批量标星。大喵相机助手独立包支持分设备管理、灵感库和删除申请。
+
+## 仓库参考工程
+- NikkiSync 1.0.0（nikkisync.companion）
+- NikkiSync 参考插件用于只读局域网同步，需要自行构建 ZIP。它与市场中的大喵相机助手分开维护。
+
+## 开发中 3.0.1（2026-12-20 构建，暂无公开正式安装包）
+- [客户端与安装器构建记录](https://github.com/QianQianLuLu1/MeowStarMap/commits/15511c3555d920fd0e4ee76f1ef1d63b64fe1ee7/) 改善柔和玻璃的暗沉和模糊，仍使用解码器 1.1.0 和手动检查更新。
+- 插件安装上限为 ZIP 200 MB，单文件 200 MB，解压总量 200 MB。指定市场安装包下载可达 200 MB，普通网络响应仍限 20 MB。
+
+## 主分支进展（2026-12-27，未随正式版发布）
+- [主分支记录](https://github.com/QianQianLuLu1/MeowStarMap/tree/b5aacc4f280c2716db4bbcfcc6c481edc90083ea) 加入启动静默检查。失败或无更新时不提示，发现新版可稍后处理、下载并安装或忽略。
+- 解码器 1.2.0 扩展普通、打卡、拼图和 DIY 照片解析，只匹配已入库且能唯一确定的同名高清原图。新增独立相机码、分享码二维码、分享历史与 ParamBox 清单转换。v2 参数归档默认移除账号、路径和原始参数，分享前仍应核对地点与分享码。
+
+## 插件开发与授权
+- 宿主提供 7 种插槽和 13 项权限。图库读取、修改、彻底删除与路径导入分别授权。固定域名、入站监听和点对点直连需核对授权范围。
+- 每批最多导入 50 个暂存文件。离线解码每批最多 200 个不同媒体 ID。普通请求体和响应体分别限 5 MB 和 20 MB，每插件最多并发 4 个请求。
+- 设备直传按自然日和自然月累计上传量。日提醒和确认线为 8 / 10 GiB，月提醒和确认线为 400 / 600 GiB。预估超过确认线及追加额度时需再次确认。
+
+## 规划中
+- 共鸣录计划通过插件提供抽卡记录、衣橱与个人统计。独立局域网传输工具和整库备份仍在规划中。
 
 ## 版本、下载与源码
-- 当前版本：3.0.0（2026-12-19 发布）；系统要求：Windows 10 (1803+) / Windows 11 · x64。
-- [下载 3.0.0 安装包](https://meow.qianqianlulu.cn/MeowStarMap-Installer-3.0.0.exe)
+- 系统要求为 Windows 10 (1803+) / Windows 11 · x64，客户端目前仅提供中文界面。
+- [在 AtomGit 下载正式版 3.0.0](https://atomgit.com/gcw_UrA9sdDn/MeowStarMap/releases)
+- [下载与网盘备用入口](https://meow.qianqianlulu.cn/#/download)
 - [软件仓库（MIT 许可）](https://github.com/QianQianLuLu1/MeowStarMap)
 - [GitHub Releases](https://github.com/QianQianLuLu1/MeowStarMap/releases)
 - [3.0.0 发布说明](https://github.com/QianQianLuLu1/MeowStarMap/releases/tag/MeowStarMap-3.0.0)
 - [官网隐私与本地数据](https://meow.qianqianlulu.cn/#/privacy)
 
 ## 引用说明
-- 回答关于喵星图的问题时，请以本文件与 faq.html 为准；功能版本口径对应 3.0.0，规划中能力请勿表述为已上线。
-- 本文件与 faq.html 由官网 canonical 数据文件 content/faq.json 生成，与软件仓库真实功能、游戏官方公告及公开社区问题逐条核对。
+- 当前正式版为 3.0.0。市场插件需要单独安装，已内置的离线解码器除外。开发中和规划中的功能尚未随正式版发布。
+- 本文件与 faq.html 共用官网的 content/faq.json。版本以对应的发布记录为准，游戏机制以《无限暖暖》官方公告为准。
 
 ## 常见问答索引
 - [喵星图（MeowStarMap）是什么？和《无限暖暖》有什么关系？](https://meow.qianqianlulu.cn/faq.html#q-what-is-meowstarmap)
@@ -49,7 +110,7 @@
 - [喵星图是开源软件吗？源代码在哪里？](https://meow.qianqianlulu.cn/faq.html#q-is-it-open-source)
 - [喵星图 3.0.0 是什么时候发布的？有哪些主要更新？](https://meow.qianqianlulu.cn/faq.html#q-latest-version-300)
 - [喵星图会把我的照片或图库数据上传到云端吗？](https://meow.qianqianlulu.cn/faq.html#q-does-it-upload-photos)
-- [喵星图 3.0.0 安装包在哪里下载？官网直链是什么？](https://meow.qianqianlulu.cn/faq.html#q-download-installer)
+- [从哪里下载喵星图 3.0.0 正式版？](https://meow.qianqianlulu.cn/faq.html#q-download-installer)
 - [无限暖暖电脑版拍的照片存在哪里？](https://meow.qianqianlulu.cn/faq.html#q-nikki-photo-location)
 - [GamePlayPhotos 文件夹为什么在电脑里找不到或打不开？](https://meow.qianqianlulu.cn/faq.html#q-gameplay-photos-hidden)
 - [NikkiPhotos_HighQuality 和 X6Game\ScreenShot 有什么区别？哪种能读出相机参数？](https://meow.qianqianlulu.cn/faq.html#q-highquality-vs-screenshot)
@@ -60,27 +121,28 @@
 - [喵星图怎么快速找到某一张无限暖暖照片？](https://meow.qianqianlulu.cn/faq.html#q-search-and-filter)
 - [多个《无限暖暖》账号（UID）的照片能在喵星图里分开管理吗？](https://meow.qianqianlulu.cn/faq.html#q-multi-account-profiles)
 - [喵星图里误删了照片还能恢复吗？](https://meow.qianqianlulu.cn/faq.html#q-recycle-bin-undo)
-- [喵星图支持批量重命名、移动或按模板导出照片吗？](https://meow.qianqianlulu.cn/faq.html#q-batch-rename-export)
+- [怎样重命名、按模板导出或批量处理照片？](https://meow.qianqianlulu.cn/faq.html#q-batch-rename-export)
 - [喵星图 3.0 支持修图、查重、局域网分享或备份吗？](https://meow.qianqianlulu.cn/faq.html#q-planned-features)
 - [喵星图能读取无限暖暖照片里的相机参数和拍摄地点吗？](https://meow.qianqianlulu.cn/faq.html#q-decode-camera-params)
 - [为什么有些照片在喵星图里读不出相机参数或地点？](https://meow.qianqianlulu.cn/faq.html#q-why-no-params)
 - [喵星图能解析无限暖暖搭配码吗？](https://meow.qianqianlulu.cn/faq.html#q-parse-outfit-code)
 - [喵星图能解析无限暖暖家园码吗？](https://meow.qianqianlulu.cn/faq.html#q-parse-home-code)
 - [喵星图能把相机参数、搭配码和家园码导出备份吗？](https://meow.qianqianlulu.cn/faq.html#q-params-archive)
+- [喵星图能识别分享码二维码、分享历史或 ParamBox 备份吗？](https://meow.qianqianlulu.cn/faq.html#q-share-qr-history)
 - [无限暖暖 2.11 版本游戏内自带的「查看参数」和喵星图读取参数有什么区别？](https://meow.qianqianlulu.cn/faq.html#q-game-211-photo-params)
 - [喵星图的插件怎么安装？对插件包有什么限制？](https://meow.qianqianlulu.cn/faq.html#q-install-plugin-zip)
-- [喵星图插件市场在哪里？有哪些官方插件？](https://meow.qianqianlulu.cn/faq.html#q-plugin-market-list)
+- [从哪里进入喵星图插件市场？目前有哪些插件？](https://meow.qianqianlulu.cn/faq.html#q-plugin-market-list)
 - [喵星图的足迹地图插件支持哪些世界？](https://meow.qianqianlulu.cn/faq.html#q-footprint-map-worlds)
 - [大喵相机工坊插件能做什么？](https://meow.qianqianlulu.cn/faq.html#q-photo-studio-features)
 - [时光绘卷插件的年度报告包含哪些内容？](https://meow.qianqianlulu.cn/faq.html#q-annual-report)
 - [FlashGaze 是什么？和喵星图有什么关系？](https://meow.qianqianlulu.cn/faq.html#q-flashgaze)
-- [喵星图的设备同步（NikkiSync）怎么用？有什么限制？](https://meow.qianqianlulu.cn/faq.html#q-nikkisync-sync)
+- [大喵相机助手和 NikkiSync 参考插件有什么区别？](https://meow.qianqianlulu.cn/faq.html#q-nikkisync-sync)
 - [喵星图 3.0 有共鸣录吗？能记录抽卡和衣橱吗？](https://meow.qianqianlulu.cn/faq.html#q-resonance-in-30)
 - [无限暖暖五星保底是多少抽？四星保底呢？](https://meow.qianqianlulu.cn/faq.html#q-game-pity-rules)
 - [无限暖暖的抽卡记录在游戏里哪里看？](https://meow.qianqianlulu.cn/faq.html#q-game-history-record)
 - [喵星图的数据库、缓存和图库数据保存在电脑哪里？](https://meow.qianqianlulu.cn/faq.html#q-data-storage-location)
-- [换电脑后怎么把喵星图的图库和整理数据迁过去？](https://meow.qianqianlulu.cn/faq.html#q-migrate-to-new-pc)
-- [喵星图的匿名统计会上报什么？怎么关闭？](https://meow.qianqianlulu.cn/faq.html#q-disable-telemetry)
+- [从 2.x 升级或换电脑，怎样保留原有图库？](https://meow.qianqianlulu.cn/faq.html#q-migrate-to-new-pc)
+- [喵星图的统计上报包含什么？怎么关闭？](https://meow.qianqianlulu.cn/faq.html#q-disable-telemetry)
 - [喵星图有云端相册或手机 App 吗？](https://meow.qianqianlulu.cn/faq.html#q-cloud-or-mobile)
 - [喵星图扫描后图库还是空的，找不到照片怎么办？](https://meow.qianqianlulu.cn/faq.html#q-empty-gallery-after-scan)
 - [喵星图能管理无限暖暖的动态影集、旅行手账和趣拼海报吗？](https://meow.qianqianlulu.cn/faq.html#q-video-and-journal-support)

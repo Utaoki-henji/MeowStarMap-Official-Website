@@ -28,6 +28,7 @@ const ORIGIN = "https://meow.qianqianlulu.cn";
 const SINGLE = join(ROOT, "Meow Star Map 官网.html");
 
 const ALLOWED_HOSTS = new Set([
+  "atomgit.com",
   "github.com",
   "plugin.qianqianlulu.cn",
   "meow.qianqianlulu.cn",
@@ -51,7 +52,7 @@ const URL_RE = /^https:\/\/[^\s"'<>]+$/;
 const UNSAFE_TEXT_RE = /[<>]|<\/script|url\(http|\bT\('/i;
 
 function read(rel) {
-  return readFileSync(join(ROOT, rel), "utf8");
+  return readFileSync(rel === SINGLE ? SINGLE : join(ROOT, rel), "utf8");
 }
 
 function urlAllowed(raw) {
@@ -64,6 +65,7 @@ function urlAllowed(raw) {
   }
   if (u.protocol !== "https:") return false;
   if (!ALLOWED_HOSTS.has(u.hostname)) return false;
+  if (u.hostname === "atomgit.com") return raw === "https://atomgit.com/gcw_UrA9sdDn/MeowStarMap/releases";
   if (u.hostname === "github.com") {
     return u.pathname.startsWith("/QianQianLuLu1/MeowStarMap");
   }
@@ -395,7 +397,96 @@ test("A5 单文件源内嵌 faq-data 与 canonical 相等且无死链/非法 lin
   assert.deepEqual(errors, [], errors.join("；"));
 });
 
-test("A6 sitemap 覆盖 /faq.html，robots 提及 llms.txt", () => {
+test("A6 首选 AtomGit 发布页，移除过期站内安装包，保留三种网盘", () => {
+  const {site} = loadFaq();
+  assert.equal(site.downloadUrl, "https://atomgit.com/gcw_UrA9sdDn/MeowStarMap/releases");
+  for (const file of [SINGLE, "site/index.html", "site/faq.html", "site/llms.txt", "content/faq.json"]) {
+    const body = read(file);
+    assert.ok(body.includes(site.downloadUrl), file);
+    assert.doesNotMatch(body, /meow\.qianqianlulu\.cn\/MeowStarMap-Installer-[^"\s]+\.exe/i, file);
+    if (file === SINGLE || file === "site/index.html") {
+      for (const host of ["pan.xunlei.com", "pan.baidu.com", "yun.139.com"]) assert.ok(body.includes(host), host);
+    }
+  }
+});
+
+test("A7 导览素材可离线使用，线上版只保留本地图片路径", () => {
+  const assets = file => JSON.parse(read(file).match(/<script id="tour-assets" type="application\/json">(.+?)<\/script>/)[1]);
+  const embedded = assets(SINGLE), built = assets("site/index.html");
+  const full = ["bloom","camera","dusk","gallery","mark","prism","setup","spark","selection","options"];
+  const previews = ["bloom-144","dusk-144","prism-144","bloom-384","dusk-384","prism-384","spark-384","gallery-720","setup-640"];
+  for (const key of ["home","scan","history","video","night","appearance-natural","plugins","uninstall-warning","install-progress"]) {
+    full.push(key);
+    previews.push(key + (/install-/.test(key) ? "-640" : "-720"));
+  }
+  assert.deepEqual(Object.keys(built).sort(), [...full,...previews].sort());
+  for (const [key, src] of Object.entries(built)) {
+    assert.equal(src, "assets/tour/" + key + ".webp");
+    assert.match(embedded[key], /^data:image\/webp;base64,/);
+    assert.deepEqual(readFileSync(join(SITE, src)), Buffer.from(embedded[key].split(",")[1], "base64"));
+  }
+});
+
+test("A7.1 线上字体独立缓存并与单文件中的字体子集完全相同", () => {
+  const css = read("site/assets/site.css");
+  const embedded = [...read(SINGLE).matchAll(/data:font\/woff2;base64,([A-Za-z0-9+/=]+)/g)];
+  assert.equal(embedded.length, 4);
+  const license = read("site/assets/fonts/OFL.txt");
+  assert.ok(license.includes("Inter Project Authors") && license.includes("Adobe") && license.includes("SIL OPEN FONT LICENSE"));
+  for (const [i, font] of ["inter", "noto-sans-sc", "noto-sans-sc-docs", "noto-sans-sc-extra"].entries()) {
+    const path = "fonts/" + font + ".woff2";
+    assert.ok(css.includes(path));
+    assert.deepEqual(readFileSync(join(SITE, "assets", path)), Buffer.from(embedded[i][1], "base64"));
+  }
+});
+
+test("A8 市场目录与正式版能力分开，开发线不混入结构化数据", () => {
+  const {site} = loadFaq();
+  assert.equal(site.version, "3.0.0");
+  assert.equal(site.developmentVersion, "3.0.1");
+  assert.deepEqual(site.marketPlugins.map(p => p.id).sort(), [
+    "nikki.map","nikki.report","nikki.photostudio","meow.album-dedupe","nikki.decoder","local.damiaocamera",
+    "flashgaze","local.c-drive-cleaner","meowstarmap.share","nikkicube.album-reader",
+    "meow-star-map.plugin-market","meow-star-map.host-doctor","meow-star-map.custom-update-source"
+  ].sort());
+  assert.equal(site.marketPlugins.find(p => p.id === "nikki.decoder").bundled, "1.1.0");
+  for (const file of [SINGLE, "site/index.html", "site/faq.html"]) {
+    const ld = [...read(file).matchAll(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/g)]
+      .map(m => findNode(JSON.parse(m[1]), "SoftwareApplication")).find(Boolean);
+    assert.deepEqual(ld.featureList,site.featureList,file);
+    assert.doesNotMatch(ld.featureList.join(" "), /二维码|ParamBox|200\s*MB|分享历史|3\.0\.1/);
+  }
+});
+
+test("A8.1 分享卡片使用官网同源的画廊截图", () => {
+  const preview = "assets/tour/gallery.webp";
+  assert.ok(existsSync(join(SITE, preview)));
+  for (const file of [SINGLE, "site/index.html", "site/faq.html"]) {
+    const html = read(file);
+    for (const tag of ['property="og:image"', 'name="twitter:image"']) {
+      assert.ok(html.includes(tag + ' content="' + ORIGIN + '/' + preview + '"'), file);
+      assert.ok(html.includes(tag.replace('image"', 'image:alt"')), file);
+    }
+  }
+});
+
+test("A8.2 独立包和参考插件在 llms.txt 中分渠道列出，正式版功能列表排除编辑器", () => {
+  const { site } = loadFaq();
+  const text = read("site/llms.txt");
+  const section = heading => text.split("## " + heading)[1].split("## ")[0];
+  const market = section("插件市场");
+  const extras = { standalone: section("独立插件包"), reference: section("仓库参考工程") };
+  assert.equal(site.extraPlugins.length, 4);
+  for (const { id, channel, version, name, requires200 } of site.extraPlugins) {
+    const item = name + " " + version + "（" + id;
+    assert.ok(extras[channel].includes(item), item);
+    assert.ok(!market.includes(item), item);
+    if (requires200) assert.match(extras[channel], /200 MB.*3\.0\.0 正式版无法安装/);
+  }
+  assert.doesNotMatch(site.featureList.join(" "), /影像编辑器|多轨混剪/);
+});
+
+test("A9 sitemap 覆盖 /faq.html，robots 提及 llms.txt", () => {
   const sitemap = read("site/sitemap.xml");
   assert.ok(sitemap.includes(`<loc>${ORIGIN}/faq.html</loc>`), "sitemap 缺少 /faq.html");
   const robots = read("site/robots.txt");
@@ -449,6 +540,7 @@ test("C1 非法 FAQ 逐项被拒绝", () => {
     ["缺依据", (f) => { f.groups[0].items[0].sources = []; }, "sources"],
     ["重复 id", (f) => { f.groups[0].items[1].id = f.groups[0].items[0].id; }, "重复"],
     ["非法 URL", (f) => { f.groups[0].items[0].sources[0].url = "https://example.com/x"; }, "白名单"],
+    ["其他 AtomGit 仓库", (f) => { f.groups[0].items[0].sources[0].url = "https://atomgit.com/other/repo/releases"; }, "白名单"],
     ["HTTP URL", (f) => { f.groups[0].items[0].sources[0].url = "http://github.com/QianQianLuLu1/MeowStarMap"; }, "白名单"],
     ["HTML 注入", (f) => { f.groups[0].items[0].a += "<script>alert(1)</script>"; }, "不安全字符"],
     ["禁用词", (f) => { f.groups[0].items[0].a += "免费最强"; }, "无依据宣称词"],

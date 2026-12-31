@@ -312,6 +312,16 @@ async function clickButton(act) {
 }
 
 async function stageState() {
+  // 按钮和键盘有短过渡。几何断言读停稳后的画面，超时仍报错。
+  const settled = await evaluate(`(async () => {
+    const animations = document.querySelector('.d-mermaid .mmd-stage')?.getAnimations() || [];
+    if (!animations.length) return true;
+    return Promise.race([
+      Promise.all(animations.map(a => a.finished)).then(() => true),
+      new Promise(resolve => setTimeout(() => resolve(false), 550))
+    ]);
+  })()`);
+  if (!settled) throw new Error("流程图变换未在 550ms 内结束");
   return evaluate(`(() => {
     const fig = document.querySelector('.d-mermaid');
     if (!fig) return null;
@@ -398,6 +408,37 @@ async function testInteraction() {
     else await gotoHash("#/dev/d-arch/doc004", "三进程与契约通道");
     const ok = await waitMmdSettled(8000);
     return { ok, detail: ok ? "" : "渲染超时" };
+  });
+
+  await runCase("B/缩放立即响应，连续操作替换过渡，低动效即时生效", async () => {
+    const changes = await evaluate(`(() => {
+      const fig = document.querySelector('.d-mermaid');
+      const stage = fig.querySelector('.mmd-stage');
+      const read = () => [stage.style.transform, stage.getAnimations().length];
+      const sample = [read()];
+      for (const action of ['zoomin','zoomin','fit']) {
+        fig.querySelector('[data-mmd-act="'+action+'"]').click();
+        sample.push(read());
+      }
+      return sample;
+    })()`);
+    await send("Emulation.setEmulatedMedia", { features:[{name:"prefers-reduced-motion",value:"reduce"}] });
+    let immediate;
+    try {
+      immediate = await evaluate(`(async()=>{
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const fig = document.querySelector('.d-mermaid'), stage = fig.querySelector('.mmd-stage');
+        if (stage.getAnimations().length) return false;
+        fig.querySelector('[data-mmd-act="zoomin"]').click();
+        fig.querySelector('[data-mmd-act="fit"]').click();
+        return !stage.getAnimations().length;
+      })()`);
+    } finally {
+      await send("Emulation.setEmulatedMedia", { features:[{name:"prefers-reduced-motion",value:"no-preference"}] });
+    }
+    const ok = immediate && changes[0][0] === changes[3][0] &&
+      changes.slice(1).every(([transform,n],i)=>n===1 && transform!==changes[i][0]);
+    return { ok, detail: JSON.stringify({changes,immediate}) };
   });
 
   await runCase("B/放大/缩小/适应按钮与百分比", async () => {

@@ -1,118 +1,62 @@
-# locales/ — 六语 i18n 译文
+# 官网界面与历史教程译文
 
-本目录是**译文的唯一编辑入口**。站点仍是单文件 `Meow Star Map 官网.html`，译文由
-`perf/tools/build_i18n.py --write` 单向注入其中的 `#i18n-*` 数据块，注入是幂等且可校验的。
+主站支持中文、英文、法语、西班牙语、俄语和阿拉伯语。中文界面的默认文案在 [单文件源](../Meow%20Star%20Map%20官网.html) 中。`ui.zh.json` 是从源码提取的键表快照，修改中文时请从源码入手。
 
-## 语种与范围（两条线，不是一刀切）
+| 内容 | 语言与来源 |
+| --- | --- |
+| 首页、产品导览、导航、下载、主题与外观等界面 | 中文默认文案和五个外语包 `ui.{en,fr,es,ru,ar}.json` |
+| 身份选择和开发者工作区界面 | 中文默认文案和 [英文包](ui.en.json)。其余四种语言回退到英文，`notice.bi` 提示可用语言 |
+| FAQ 问答和开发者文档正文 | 目前提供中文，分别维护在 [faq.json](../content/faq.json) 和 [dev-docs.json](../content/dev-docs.json) |
+| 历史教程 | [中文数据](../content/tutorial.json) 和 [英文包](tutorial.en.json) 仍随站点分发，旧教程路由返回首页 |
 
-| 侧 | 覆盖 | 语种 | 文件 |
-|---|---|---|---|
-| 营销侧 | 落地页、5 个二级页、页脚、关于、`#lp-nav`、下载面板、配色/外观/主题、卡片详情 | zh en fr es ru ar | `ui.{en,fr,es,ru,ar}.json`（zh 是源码里的 inline default） |
-| 工作区侧 | 身份门、教程族（入口暂时下架，数据保留）、开发者工作台页框 | zh + en | 仅 `ui.en.json` |
-| 开发者文档库正文 | 22 篇技术文档（6 个板块） | **永久不译** | — |
+## 更新译文
 
-**开发者文档库永久只提供中文原文**，这是既定产品边界：它的读者是开发者，
-逐语维护的成本与失真风险都不可接受。
-工作区侧在 fr/es/ru/ar 下经 `fallbackLng` 回落英文，并由 `ui.notice.bi` 那行英文通告说明这一点。
+在仓库根目录操作。只改外语文案时，编辑对应的 JSON 文件后直接运行下方的校验和构建命令。
 
-## 编辑流程（单向）
+- 如果同时修改了 `content/*.json`，先执行 `python perf/tools/build_content.py --write`，再用 `python perf/tools/build_content.py --check` 核对单文件中的内容。
+- 如果更改了中文默认值或增删了键，执行 `python perf/tools/build_i18n.py --extract` 刷新 `ui.zh.json`，再同步对应的外语包。提取范围包括 `T()`、`TN()`、`data-i18n` 系列属性以及动态生成的配色、明暗主题和外观选项。
 
 ```bash
-# 0) 教程/开发者数据有改动时，先同步 canonical source
-python perf/tools/build_content.py --write
-python perf/tools/build_content.py --check
-# 1) 改译文
-vi locales/ui.fr.json
-# 2) 校验：分层 parity / 空值 / 非法字符 / 教程占位 / 零外链 / build_site 锚点
 python perf/tools/build_i18n.py --check
-# 3) 注入单文件 HTML
 python perf/tools/build_i18n.py --write
-# 4) 再生多文件站点
 python perf/tools/build_site.py
 ```
 
-若改了源码里的 `T('key','中文默认值')`，先跑 `python perf/tools/build_i18n.py --extract`
-刷新 `ui.zh.json`（它是**从源码抽出的键表快照**，勿手改），再按 `--check` 的缺口补译文。
+`--check` 核对键集合和插值。仅修改同一键的中文措辞时，仍需对照译文确认含义。`--write` 将五个外语界面包和历史教程英文包写入单文件的六个 `#i18n-*` 数据块。`build_site.py` 再将它们拆为 `site/data/i18n.<id>.js`。
 
-## 键的两个归属（重要）
+## 词条与插值
 
-键表共 **372 键**（`ui.zh.json`），按前缀分两层：
+当前 [中文键表](ui.zh.json) 有 717 个键。校验脚本按前缀区分两组，法、西、俄、阿四个包各有 619 个键。英文包包含两组和 12 个复数键，共 729 个键。
 
-| 层 | 前缀 | 键数 | 要求 |
-|---|---|---|---|
-| **MKT**（营销侧，6 语必填） | `about` `adv` `dl` `dt` `feat` `foot` `hero` `lang` `look` `nav` `palette` `pg` `stats` `theme` `title` `toast` | 281 | `ui.{en,fr,es,ru,ar}.json` 五个文件**键集合必须一致**；缺一即 `--check` 判 FAIL |
-| **BI**（工作区侧，只做中英） | `dev` `doc` `gate` `notice` `search` `top` `tut` | 91 | 这 7 个前缀的键**不允许**出现在 `ui.{fr,es,ru,ar}.json`，出现即判 FAIL，避免出现「半译」状态 |
+| 分组 | 前缀 | 键数 |
+| --- | --- | ---: |
+| 公共界面（MKT） | `about` `dl` `foot` `hero` `lang` `look` `nav` `palette` `pg` `theme` `title` `toast` `tour` | 619 |
+| 工作区和历史教程界面（BI） | `dev` `doc` `gate` `notice` `search` `top` `tut` | 98 |
 
-> 注：`cta.*` 不在当前键表中，相关文案归入 `pg.*` / `dt.*`；
-> `title.*` 是 MKT 前缀，容易被误当成 BI，请勿混淆。
-> R68 新增 11 条 `dev.mmd.*` 界面文案（Mermaid 工具栏/错误态），只留在 `dev` 前缀的 BI 层并补入 `ui.en.json`；en 包合计 384 键（372 + 12 条复数键）。
+- 译文可按语序调整占位符的位置，变量名集合与中文默认值保持一致。例如 `tour.p75Picked` 中的 `{{s}}` 表示入选线，`{{n}}` 表示入选张数。
+- `TN()` 的六个基础键为 `dev.docsCount`、`dev.catsTip`、`dev.countPages`、`dev.countGroups`、`dev.countDocs` 和 `tut.allTip`。英文包为每个键另提供 `.one` 和 `.other`。中文直接使用默认值，阿拉伯语界面下的工作区计数使用英文 `.other`。
+- 英文名称沿用 Meow Star Map、Infinity Nikki 和 Xianlu。阿拉伯语需留意箭头方向，例如返回首页用 `→`。
+- 「按任务找功能」和「按版本看更新」共用导览的 `tour.*` 词条。翻译链接标题时保留路由中的主题和版本标识，例如 `topic-recover`、`release-build` 和 `release-dev`。技术名称、权限标识与插件 ID 沿用原文。
+- 核对版本译文时须区分 3.0.0 正式版、12 月 20 日未公开发布的 3.0.1 构建、12 月 27 日主分支新增的解码器 1.2.0 和启动更新提示，以及 12 月 29 日的影像编辑器独立插件。
+- 市场条目取自 `site.marketPlugins`，独立包和参考插件取自 `site.extraPlugins`，插件安装上限取自 `site.pluginLimits`。这些字段都在 `content/faq.json` 中。
 
-### 复数键（唯一允许的派生键）
+## 校验范围
 
-`TN('key',n,'中文默认值')` 在运行期查的是 `key.one` / `key.other`（引擎 `tc()`，见单文件
-`R52-I18N` 引擎）。因此 `ui.en.json` 里**允许**并且**必须**为每个 `TN()` 基名补
-`<key>.one` 与 `<key>.other` 两条；缺失时英文界面会静默回落到中文默认值（`{{n}} 篇`）。
+[build_i18n.py](../perf/tools/build_i18n.py) 的 `--check` 将错误和警告分开报告。
 
-- 只有 en 需要：zh 由 `tc()` 直接走中文默认值；BI 前缀本身不允许出现在 fr/es/ru/ar。
-- `--check` 会按源码里的 `TN()` 基名放行这两个后缀，其它任何「键表里没有的键」仍判 FAIL。
-- 当前 6 个 TN 基名：`dev.docsCount` `dev.catsTip` `dev.countPages` `dev.countGroups`
-  `dev.countDocs` `tut.allTip`（12 条复数键）。
+| 检查项 | 判定方式 |
+| --- | --- |
+| 中文默认值和外语界面包 | 同一键的中文默认值冲突、快照与源码的键集合不符，或外语包出现缺键、多余键、重复键、插值不符及空值，校验都会失败。外语译文含 `</script`、U+2028、U+2029、NUL 或 `undefined` 也会失败 |
+| 历史教程 | 核对页数、各英文页面和模块概览中的图片占位数量以及合计 48 个占位符。模块 ID 集合未作完整校验 |
+| 单文件结构 | 检查 4 个 `@font-face` 声明、建站脚本依赖的源码片段，以及非 `data:` 的 `<link>`、`<script src` 和 `url(http` 等引用形式 |
+| 仅警告 | 法、西、俄、阿四个包出现汉字时会提示，保留账号原名的 `pg.dl.o1.d` 除外。`#tut-data` 或 `#dev-data` 的整行长度与基线不同也只会提示 |
 
-## 校验口径（`--check` 逐项）
+历史教程英文包用 `mods` 对应中文的 `modules`，现有 9 个模块、36 页。图片用 `{{img1}}`、`{{img2}}` 等占位符表示，渲染时按出现顺序填入原图。
 
-1. **parity**：五个非中文包的键集合 = MKT 键集合；en 必填 MKT + BI + 上述复数键（工作区侧回落英文，缺一即 FAIL）。
-2. **重复键**：同一文件内同名键出现两次即 FAIL（`json.load` 会静默覆盖，必须显式抓）。
-3. **空值 / 非法字符**：空串、`</script`、U+2028/2029、NUL、`undefined` 均 FAIL。
-4. **插值 parity**：译文里的 `{{x}}` 集合必须与中文默认值一致；多出未声明变量、漏掉已有变量都 FAIL。
-5. **中文残留**：非中文包正文出现汉字记 WARN（`pg.dl.o1.d` 的账号原名属白名单）。
-6. **教程包**：图片占位 48、页数 36、`mods` 9 与 `#tut-data` 同构。
-7. **零外链**：`@font-face` 计数、无外链 `<link>` / `<script src>` / `url(http)`。
-8. **数据行口径**：`#tut-data` / `#dev-data` 整行长度对齐生成基线，防止误改数据行。
+## 加载与回归
 
-## 写法约定
+首屏语言按调试值 `window.__i18nPin`、查询参数 `?lang=`、本地偏好 `localStorage.nikki_lang`、浏览器语言和默认中文的顺序选择。部署版中文首屏无需外语包，英文只加载英文包，其他语言加载英文和当前语言两个包。打开语言菜单时会预取其余界面包。单文件版直接读取内联数据。
 
-- 插值统一 `{{name}}` / `{{n}}` / `{{m}}` / `{{v}}` / `{{at}}` / `{{cat}}` / `{{label}}` / `{{next}}`，
-  由 i18next 的 `interpolation` 处理；`escapeValue:false`，译文按原样进 HTML（因此译文里可以带 `<li>` 等标签，
-  但**不得**出现 `</script`、U+2028/2029、NUL）。
-- 方向符号写进译文，不靠 CSS 翻转：阿拉伯语里「下一个」用 `←`、「返回」用 `→`。
-- 品牌名：`喵星图` → `Meow Star Map`；`《无限暖暖》` → `Infinity Nikki`；作者名 `纤璐不会玩摄影` → `Xianlu`。
-- 数字与单位：`{{n}} 页` 这类中文量词在英文写成 `{{n}} pages`；阿拉伯语统一用复数形式（已知近似）。
+`t()` 在非中文界面先查当前语言，缺少译文时尝试英文，最后使用源码默认值。阿拉伯语页面使用从右到左的排版，身份选择和开发者工作区的 `#app` 保持从左到右。字体子集缺少的字形由系统字体补足。
 
-## 教程英文包（tutorial.en.json）
-
-- 结构与 `#tut-data` **同构但键名不同**：译文包用 `home` + **`mods`** + `pages`；
-  而单文件里的 `#tut-data` 用 `home` + **`modules`** + `pages`。
-  `build_i18n.py` 负责这层映射（`base["modules"]` ↔ `tut["mods"]`），手改任一侧都会导致占位校验失败。
-  规模：`mods` 9 条（dict）、`pages` 36 条。
-- **图片一律写占位** `{{imgN}}…{{imgM}}`，运行时按 DOM 顺序把原 `<img>` 回填进去；
-  绝不复制 48 张内联 WebP（会显著增加数据行并破坏当前长度断言）。
-  占位数量必须与中文原文逐页相等，总数 = 48，`--check` 会校验。
-- `home` 必须保留 9 张 `.mod-card` 且每张含 `.mc-emoji/.mc-name/.mc-desc/.mc-count`，
-  否则 `buildHomeGrid()` 抛错并回退中文首页。
-- `pages[].text` 是搜索语料（英文），非中英语种的搜索会同时匹配英文与中文语料。
-
-## 加载与分发（R66）
-
-译文只有两份拷贝，都是生成物，改译文后按「编辑流程」重跑即可：
-
-| 产物 | 形态 | 首帧开销 |
-|---|---|---|
-| 单文件 `Meow Star Map 官网.html` | 六个 `#i18n-*` 内联 JSON 块 | 0（离线自包含；引擎按需 `JSON.parse`，未激活语种零解析） |
-| 多文件 `site/data/i18n.<id>.js` | 每个语种一个 classic script，写入 `window.__I18NPACKS` | zh 0 个包；其它语种 en + 本语种 2 个包 |
-
-- `<head>` 的 `I18N-BOOT` 注释对负责首帧：按判定链取包并以 parser-blocking 写入，随后引擎摘除
-  `html[data-i18n-boot]`（该属性存在时 body 不可见，避免先出中文再跳译文）。
-- 切换语言：包已在内存则同步原子切换；不在则先 `__i18nLoadPack()` 取包再切，等待期界面保持原语言，
-  不会露出键名。语言菜单打开时 `prefetch()` 预取其余语种。
-- `t()` / `TN()` / `window.__i18n.*` 的既有调用方式与同步语义不变；单文件版不注入 `__i18nLoadPack`，
-  懒加载自动空转。
-- 首屏按语种按需加载，避免中文首访额外下载语言包；体积与部署说明见根目录 [README.md](../README.md) 与 [site/README.md](../site/README.md)。
-
-## 已知限制（有意取舍）
-
-1. 内联 Inter 子集只覆盖站内既有西文（当前 381 码位）。法语/西语的重音字符、俄文西里尔、阿拉伯文
-   由系统字体按字形兜底（`html[data-lang]` 上配了分语种字体栈），字形与 Inter 可能有细微差异。
-2. 阿拉伯语的数字量词统一取复数形式；不追求阿拉伯语六种数的语法完备。
-3. 工作区侧的界面在 fr/es/ru/ar 下是英文（含教程正文），语言菜单仍展示 6 项。
-4. 界面语言落点为 `html[lang]` / `html[data-lang]` / `html[dir="rtl"]`，偏好存 `localStorage.nikki_lang`；
-   `?lang=` 查询参数优先级高于本地偏好，`__i18nPin` 仅供调试钉住语言，不面向用户。
+运行 `node perf/tools/test_i18n.mjs` 可检查两个版本的首屏语言、切换、英文回退、复数和多种屏宽下的布局。浏览器路径和其他回归命令见 [构建与回归工具链](../README.md#构建与回归工具链)，资源分发见 [部署版说明](../site/README.md)。

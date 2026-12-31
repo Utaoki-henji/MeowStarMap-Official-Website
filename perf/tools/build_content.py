@@ -23,6 +23,7 @@ BLOCK_RE = re.compile(
 )
 
 FAQ_ALLOWED_HOSTS = {
+    "atomgit.com",
     "github.com",
     "plugin.qianqianlulu.cn",
     "meow.qianqianlulu.cn",
@@ -137,6 +138,8 @@ def _faq_url_allowed(raw: object) -> bool:
         return False
     if parsed.hostname not in FAQ_ALLOWED_HOSTS:
         return False
+    if parsed.hostname == "atomgit.com":
+        return raw == "https://atomgit.com/gcw_UrA9sdDn/MeowStarMap/releases"
     if parsed.hostname == "github.com":
         return parsed.path.startswith("/QianQianLuLu1/MeowStarMap")
     return True
@@ -153,6 +156,56 @@ def _faq_check_text(value: object, label: str, min_len: int = 1, max_len: int = 
     for word in FAQ_FORBIDDEN_WORDS:
         if word in text:
             raise ValueError(f"{label} contains unsupported claim word: {word}")
+
+
+def _validate_plugin_catalog(site: dict) -> None:
+    limits = site.get("pluginLimits")
+    if not isinstance(limits, dict):
+        raise ValueError("missing pluginLimits")
+    for track in ("stable", "dev"):
+        values = limits.get(track)
+        if not isinstance(values, list) or len(values) != 3 or any(
+            type(value) is not int or value <= 0 for value in values
+        ):
+            raise ValueError(f"pluginLimits.{track} must list ZIP, file and total MB limits")
+        if values[1] > values[2]:
+            raise ValueError(f"pluginLimits.{track} file limit exceeds total")
+
+    market = {}
+    for key in ("marketPlugins", "extraPlugins"):
+        plugins = site.get(key)
+        if not isinstance(plugins, list) or not plugins:
+            raise ValueError(f"missing {key}")
+        seen = set()
+        for plugin in plugins:
+            if not isinstance(plugin, dict):
+                raise ValueError(f"invalid {key} entry")
+            pid = plugin.get("id")
+            if not isinstance(pid, str) or not re.fullmatch(r"[a-z0-9.-]+", pid) or pid in seen:
+                raise ValueError(f"invalid or duplicate plugin id in {key}: {pid}")
+            seen.add(pid)
+            _faq_check_text(plugin.get("name"), f"{pid}.name", 2, 64)
+            if plugin.get("group") not in ("organize", "create", "record", "share", "tools"):
+                raise ValueError(f"invalid group for {pid}")
+            for version in (plugin.get("version"), plugin.get("bundled", "0.0.0")):
+                if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+                    raise ValueError(f"invalid version for {pid}")
+            if key == "marketPlugins":
+                if "channel" in plugin or "requires200" in plugin:
+                    raise ValueError(f"unexpected extra plugin metadata for {pid}")
+                market[pid] = plugin
+                continue
+            channel = plugin.get("channel")
+            if channel not in ("standalone", "reference") or "bundled" in plugin:
+                raise ValueError(f"invalid channel for {pid}")
+            if not isinstance(plugin.get("requires200", False), bool):
+                raise ValueError(f"invalid requires200 for {pid}")
+            # 同一插件可以另发独立包，展示时按渠道区分，市场总数保持独立。
+            if pid in market and (
+                channel != "standalone" or plugin["group"] != market[pid]["group"]
+                or plugin["name"] != market[pid]["name"] or "bundled" in market[pid]
+            ):
+                raise ValueError(f"conflicting market and extra plugin entries for {pid}")
 
 
 def validate_faq(faq: dict) -> None:
@@ -189,6 +242,18 @@ def validate_faq(faq: dict) -> None:
         raise ValueError("site.faqUrl must be https://meow.qianqianlulu.cn/faq.html")
     if "3.0.0-beta" in site["downloadUrl"]:
         raise ValueError("site.downloadUrl must not point to the removed beta installer")
+    if urlparse(site["downloadUrl"]).hostname != "atomgit.com":
+        raise ValueError("site.downloadUrl must be the project's AtomGit releases page")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", site.get("developmentVersion", "")):
+        raise ValueError("invalid developmentVersion")
+    if not FAQ_DATE_RE.match(site.get("marketAsOf", "")):
+        raise ValueError("invalid marketAsOf")
+    features = site.get("featureList")
+    if not isinstance(features, list) or not features:
+        raise ValueError("missing software featureList")
+    for feature in features:
+        _faq_check_text(feature, "featureList", 4, 160)
+    _validate_plugin_catalog(site)
     if not FAQ_DATE_RE.match(site["releasedAt"]):
         raise ValueError("site.releasedAt must be YYYY-MM-DD")
     facts = site.get("facts")
