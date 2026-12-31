@@ -72,7 +72,7 @@ jobs:
         if: steps.config.outputs.configured == 'true'
         # Pure-FTPd 用自签名证书，关闭证书校验但仍走显式 TLS，避免密码明文传输。
         # 只全量覆盖本次变化的文件（不使用 --continue 续传旧内容，避免旧文件前缀与新文件后缀拼接损坏）。
-        # 上传启用临时文件，完成后重命名，失败不会破坏线上旧文件。
+        # 将变化文件复制到临时目录后交给 mirror --ignore-size 上传，自动建目录并完整覆盖。
         # 站点根目录不执行 --delete：宝塔的 .user.ini、证书签发的 .well-known、
         # 手工上传的安装包和其它静态下载文件都不在 site/ 里，必须原样保留。
         # 仓库管理的 assets/、data/ 额外做一次同步清理，移除历史多余文件。
@@ -84,6 +84,7 @@ jobs:
           base_sha="${DEPLOY_BASE:-}"
           changed=/tmp/deploy-changed.txt
           deleted=/tmp/deploy-deleted.txt
+          stage=/tmp/deploy-stage
           : > "$changed"
           : > "$deleted"
           mode="增量"
@@ -102,11 +103,12 @@ jobs:
             exit 0
           fi
 
-          declare -A dirs=()
+          rm -rf "$stage"
+          mkdir -p "$stage"
           while IFS= read -r rel; do
             [ -n "$rel" ] || continue
-            dir=$(dirname "$rel")
-            if [ "$dir" != "." ]; then dirs["/$dir"]=1; fi
+            mkdir -p "$stage/$(dirname "$rel")"
+            cp "site/$rel" "$stage/$rel"
           done < "$changed"
 
           {
@@ -120,31 +122,20 @@ jobs:
           set net:reconnect-interval-base 5
           set net:reconnect-interval-max 30
           set mirror:parallel-transfer-count 1
-          set xfer:use-temp-file on
-          set xfer:temp-file-name .lftp-upload-*
-          set cmd:fail-exit no
-          EOF
-            for d in "${!dirs[@]}"; do
-              printf 'mkdir -p "%s"\n' "$d"
-            done | sort
-            cat <<'EOF'
           set cmd:fail-exit yes
           EOF
-            while IFS= read -r rel; do
-              [ -n "$rel" ] || continue
-              dir=$(dirname "$rel")
-              if [ "$dir" = "." ]; then target="/"; else target="/$dir"; fi
-              printf 'put -O "%s" "site/%s"\n' "$target" "$rel"
-            done < "$changed"
-            while IFS= read -r rel; do
-              [ -n "$rel" ] || continue
-              printf 'rm -f "/%s"\n' "$rel"
-            done < "$deleted"
-            cat <<'EOF'
-          mirror -R --delete --ignore-time --verbose site/assets/ /assets/
-          mirror -R --delete --ignore-time --verbose site/data/ /data/
-          bye
-          EOF
+            if [ "$deleted_count" != "0" ]; then
+              echo 'set cmd:fail-exit no'
+              while IFS= read -r rel; do
+                [ -n "$rel" ] || continue
+                printf 'rm -f "/%s"\n' "$rel"
+              done < "$deleted"
+              echo 'set cmd:fail-exit yes'
+            fi
+            printf 'mirror -R --ignore-time --ignore-size --verbose "%s/" /\n' "$stage"
+            echo 'mirror -R --delete --ignore-time --verbose site/assets/ /assets/'
+            echo 'mirror -R --delete --ignore-time --verbose site/data/ /data/'
+            echo 'bye'
           } > /tmp/deploy.lftp
 
           ok=0
